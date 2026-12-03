@@ -1,0 +1,59 @@
+{
+ "step": "multiloc",
+ "findings": [
+  {
+   "warnings": [
+    0,
+    2
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "zkevm-circuits/src/pi_circuit.rs",
+     "function": "assign"
+    },
+    {
+     "role": "helper",
+     "file": "zkevm-circuits/src/pi_circuit.rs",
+     "function": "data_bytes"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    1,
+    3
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "zkevm-circuits/src/pi_circuit.rs",
+     "function": "assign"
+    },
+    {
+     "role": "helper",
+     "file": "zkevm-circuits/src/pi_circuit.rs",
+     "function": "data_bytes"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    4
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "aggregator/src/aggregation/circuit.rs",
+     "function": "synthesize"
+    }
+   ]
+  }
+ ],
+ "info": {
+  "seconds": 13.4,
+  "cost_usd": 0.046416900000000004,
+  "is_error": false
+ },
+ "raw": "```json\n{\"findings\": [\n  {\"warnings\": [0, 2], \"locations\": [\n    {\"role\": \"consumer\", \"file\": \"zkevm-circuits/src/pi_circuit.rs\", \"function\": \"assign\"},\n    {\"role\": \"helper\", \"file\": \"zkevm-circuits/src/pi_circuit.rs\", \"function\": \"data_bytes\"}\n  ]},\n  {\"warnings\": [1, 3], \"locations\": [\n    {\"role\": \"consumer\", \"file\": \"zkevm-circuits/src/pi_circuit.rs\", \"function\": \"assign\"},\n    {\"role\": \"helper\", \"file\": \"zkevm-circuits/src/pi_circuit.rs\", \"function\": \"data_bytes\"}\n  ]},\n  {\"warnings\": [4], \"locations\": [\n    {\"role\": \"proof-side\", \"file\": \"aggregator/src/aggregation/circuit.rs\", \"function\": \"synthesize\"}\n  ]}\n]}\n```"
+}

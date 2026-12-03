@@ -1,0 +1,86 @@
+{
+ "step": "multiloc",
+ "findings": [
+  {
+   "warnings": [
+    0
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "src/lightclient/LightClient.sol",
+     "function": "step"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    1
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "src/lightclient/LightClient.sol",
+     "function": "step"
+    },
+    {
+     "role": "helper",
+     "file": "src/lightclient/LightClient.sol",
+     "function": "setHead"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    2
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "src/lightclient/LightClient.sol",
+     "function": "step"
+    },
+    {
+     "role": "check-site",
+     "file": "src/lightclient/LightClient.sol",
+     "function": "zkLightClientStep"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    3
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "src/lightclient/LightClient.sol",
+     "function": "rotate"
+    },
+    {
+     "role": "check-site",
+     "file": "src/lightclient/LightClient.sol",
+     "function": "zkLightClientRotate"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    4
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "src/amb/TargetAMB.sol",
+     "function": "executeMessageFromLog"
+    }
+   ]
+  }
+ ],
+ "info": {
+  "seconds": 13.1,
+  "cost_usd": 0.0442309,
+  "is_error": false
+ },
+ "raw": "{\"findings\":[{\"warnings\":[0],\"locations\":[{\"role\":\"consumer\",\"file\":\"src/lightclient/LightClient.sol\",\"function\":\"step\"}]},{\"warnings\":[1],\"locations\":[{\"role\":\"consumer\",\"file\":\"src/lightclient/LightClient.sol\",\"function\":\"step\"},{\"role\":\"helper\",\"file\":\"src/lightclient/LightClient.sol\",\"function\":\"setHead\"}]},{\"warnings\":[2],\"locations\":[{\"role\":\"consumer\",\"file\":\"src/lightclient/LightClient.sol\",\"function\":\"step\"},{\"role\":\"check-site\",\"file\":\"src/lightclient/LightClient.sol\",\"function\":\"zkLightClientStep\"}]},{\"warnings\":[3],\"locations\":[{\"role\":\"consumer\",\"file\":\"src/lightclient/LightClient.sol\",\"function\":\"rotate\"},{\"role\":\"check-site\",\"file\":\"src/lightclient/LightClient.sol\",\"function\":\"zkLightClientRotate\"}]},{\"warnings\":[4],\"locations\":[{\"role\":\"consumer\",\"file\":\"src/amb/TargetAMB.sol\",\"function\":\"executeMessageFromLog\"}]}]}"
+}

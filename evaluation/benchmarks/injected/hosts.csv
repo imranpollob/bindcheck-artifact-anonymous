@@ -1,0 +1,4 @@
+host,repo,commit
+redpacket,michaelliao/red-packet-contract,9c100cd65ed3f41b3f5c9e10e4a5336ae58db4b8
+privacyvaults,0xbri3t/Privacy-Vaults,d3735bff5c69f43f8bb6dec31a2e4465336f1f7b
+orc,felduque/orc-zktls-oracle,87c1956a7a5606ba51c8c3270b61d45346b64f8a

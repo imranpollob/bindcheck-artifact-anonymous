@@ -1,0 +1,82 @@
+{
+ "step": "multiloc",
+ "findings": [
+  {
+   "warnings": [
+    0
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "zkevm-circuits/src/pi_circuit.rs",
+     "function": "new"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    1
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "zkevm-circuits/src/state_circuit/constraint_builder.rs",
+     "function": "build_general_constraints"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    2
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "zkevm-circuits/src/tx_circuit.rs",
+     "function": "new"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    3
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "zkevm-circuits/src/tx_circuit.rs",
+     "function": "new"
+    },
+    {
+     "role": "helper",
+     "file": "zkevm-circuits/src/pi_circuit.rs",
+     "function": "pi_bytes"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    4,
+    5
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "aggregator/src/aggregation/blob_data.rs",
+     "function": "assign"
+    },
+    {
+     "role": "helper",
+     "file": "aggregator/src/blob.rs",
+     "function": "get_challenge_digest_preimage"
+    }
+   ]
+  }
+ ],
+ "info": {
+  "seconds": 14.4,
+  "cost_usd": 0.0551889,
+  "is_error": false
+ },
+ "raw": "{\"findings\": [{\"warnings\": [0], \"locations\": [{\"role\": \"proof-side\", \"file\": \"zkevm-circuits/src/pi_circuit.rs\", \"function\": \"new\"}]}, {\"warnings\": [1], \"locations\": [{\"role\": \"proof-side\", \"file\": \"zkevm-circuits/src/state_circuit/constraint_builder.rs\", \"function\": \"build_general_constraints\"}]}, {\"warnings\": [2], \"locations\": [{\"role\": \"proof-side\", \"file\": \"zkevm-circuits/src/tx_circuit.rs\", \"function\": \"new\"}]}, {\"warnings\": [3], \"locations\": [{\"role\": \"proof-side\", \"file\": \"zkevm-circuits/src/tx_circuit.rs\", \"function\": \"new\"}, {\"role\": \"helper\", \"file\": \"zkevm-circuits/src/pi_circuit.rs\", \"function\": \"pi_bytes\"}]}, {\"warnings\": [4, 5], \"locations\": [{\"role\": \"proof-side\", \"file\": \"aggregator/src/aggregation/blob_data.rs\", \"function\": \"assign\"}, {\"role\": \"helper\", \"file\": \"aggregator/src/blob.rs\", \"function\": \"get_challenge_digest_preimage\"}]}]}"
+}

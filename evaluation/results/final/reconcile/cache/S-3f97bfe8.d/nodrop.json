@@ -1,0 +1,309 @@
+{
+ "step": "nodrop",
+ "candidates": [
+  {
+   "cand": "L0",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E2",
+    "fn": "ZkEvmV2.finalizeBlocks",
+    "effect": "state write stateRootHashes[n]",
+    "value": "blockRootHash per block",
+    "source": "calldata",
+    "verdict": "UNBOUND",
+    "why": "input[0] is only a public input of the X^5 test circuit (default verifier vk equals TestCircuit's), so the proof does not fix block roots"
+   }
+  },
+  {
+   "cand": "L1",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E2",
+    "fn": "ZkEvmV2._processBlockTransactions",
+    "effect": "outboxL1L2MessageStatus[hash]=RECEIVED",
+    "value": "L1->L2 message hashes",
+    "source": "calldata txs",
+    "verdict": "UNBOUND",
+    "why": "tx hashes and indices are covered only by the unconstrained X"
+   }
+  },
+  {
+   "cand": "L2",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E2",
+    "fn": "ZkEvmV2._processBlockLogs",
+    "effect": "inboxL2L1MessageStatus[hash]=RECEIVED",
+    "value": "L2->L1 message hash",
+    "source": "calldata logs",
+    "verdict": "UNBOUND",
+    "why": "log hashes are covered only by the unconstrained X"
+   }
+  },
+  {
+   "cand": "L3",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E2",
+    "fn": "ZkEvmV2.finalizeBlocks",
+    "effect": "assign currentTimestamp/currentL2BlockNumber",
+    "value": "timestamp, head number",
+    "source": "calldata",
+    "verdict": "UNBOUND",
+    "why": "same: proof valid for any input hash"
+   }
+  },
+  {
+   "cand": "L4",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E2",
+    "fn": "ZkEvmV2._processBlockTransactions",
+    "effect": "outboxL1L2MessageStatus[hash]=RECEIVED",
+    "value": "which tx (at batchReceptionIndices[i]) is treated as the anchoring tx; its sender, to and selector",
+    "source": "calldata indices into calldata txs",
+    "verdict": "UNBOUND",
+    "why": "L1 never checks that the tx is the L2 anchoring call (Codec.sol comment: 'a check beforehand must be performed'; TransactionDecoder returns only data). It relies entirely on the proof, whose circuit is the X^5 test circuit."
+   }
+  },
+  {
+   "cand": "L5",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E2",
+    "fn": "ZkEvmV2._processBlockLogs",
+    "effect": "inboxL2L1MessageStatus[hash]=RECEIVED",
+    "value": "origin of the log (emitter address/event type) that yields messageHash",
+    "source": "abi.decode of calldata logs",
+    "verdict": "UNBOUND",
+    "why": "only the last word (messageHash) is read; the emitter and event type are never checked on L1. The only guarantee would be the circuit (absent). The messageHash is parsed by abi.decode while the statement hashes raw bytes."
+   }
+  },
+  {
+   "cand": "L6",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E2",
+    "fn": "ZkEvmV2._finalizeBlocks",
+    "effect": "all effects",
+    "value": "deployment domain (chain ID / this contract)",
+    "source": "absent from input[0]",
+    "verdict": "UNBOUND",
+    "why": "re-opened: the earlier 'pinned by parent root' reason fails when another deployment (testnet/redeploy/migration) is initialized with the same state root and block number and the same verifier"
+   }
+  },
+  {
+   "cand": "L7",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E2",
+    "fn": "ZkEvmV2._verifyProof",
+    "effect": "verifier acceptance",
+    "value": "validity of the proof",
+    "source": "IPlonkVerifier(verifiers[_proofType]).Verify",
+    "verdict": "UNBOUND",
+    "why": "the default verifier ignores the pairing result, so even a circuit that constrained the hash would not be enforced"
+   }
+  },
+  {
+   "cand": "L8",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E2",
+    "fn": "ZkEvmV2.finalizeBlocks",
+    "effect": "all state effects",
+    "value": "block roots, head, message hashes",
+    "source": "calldata",
+    "verdict": "UNBOUND",
+    "why": "re-opened: bound only to input[0], which a forged proof can set to anything"
+   }
+  },
+  {
+   "cand": "L9",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E2",
+    "fn": "ZkEvmV2._processBlockLogs",
+    "effect": "inboxL2L1MessageStatus[hash]=RECEIVED, later paid out by L1MessageService.claimMessage (_to.call{value:_value})",
+    "value": "messageHash (recipient _to, _value, fee, nonce)",
+    "source": "abi.decode of caller-supplied log bytes",
+    "verdict": "UNBOUND",
+    "why": "forged proof accepted (Verify ignores the pairing result, PlonkVerifier.sol:581-585). Concrete path: finalizeBlocks with a crafted log, then claimMessage with the matching args. Loss is capped per period by RateLimiter._addUsedAmount."
+   }
+  },
+  {
+   "cand": "L10",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E2",
+    "fn": "ZkEvmV2._finalizeBlocks",
+    "effect": "stateRootHashes[n+1], currentL2BlockNumber written from calldata",
+    "value": "blockRootHash and new head",
+    "source": "calldata",
+    "verdict": "UNBOUND",
+    "why": "a fabricated root becomes the head that finalizeBlocks line 121 compares future parents against, which blocks honest finalization"
+   }
+  },
+  {
+   "cand": "L11",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E2",
+    "fn": "L1MessageService.claimMessage",
+    "effect": "fee payout",
+    "value": "_feeRecipient",
+    "source": "caller arg (or msg.sender if zero)",
+    "verdict": "UNBOUND",
+    "why": "not in messageHash or any proof. A front-runner redirects the _fee to themselves. This is design (claim-fee incentive), the fee is set by the message sender, and no proof is involved on this path, so it is not reported."
+   }
+  },
+  {
+   "cand": "S12",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "X (single public input; ZkEvmV2 passes keccak(blockHashes,firstBlockNumber,timestamps,rootHashes) % r)",
+    "consumer_meaning": "commitment to the parent state root, block numbers, timestamps, block roots, tx hashes and L1/L2 message logs of the finalized blocks",
+    "constrained": "no",
+    "how": "prover/backend/prover/circuit.go:30-39 only enforces X^5 == X5. X5 is a private witness fully determined by X, so a valid proof exists for every field element X. No block, state, tx or message data is checked in the circuit. The Commit(c.X) result is discarded."
+   }
+  },
+  {
+   "cand": "S13",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "input[0] domain (chain ID / ZkEvmV2 address / L2 message service address)",
+    "consumer_meaning": "proof only usable for this L2 and this L1 contract",
+    "constrained": "no",
+    "how": "ZkEvmV2.sol:186-196 builds the hash from blockHashes, firstBlockNumber, timestamps and rootHashes only; no chain ID, address.this or L2 service address appears. The parent root is the only context pin."
+   }
+  },
+  {
+   "cand": "S14",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "block timestamps vs previous timestamp",
+    "consumer_meaning": "strictly newer than currentTimestamp",
+    "constrained": "no",
+    "how": "ZkEvmV2.sol:158 only checks ts < block.timestamp. currentTimestamp (line 182) is overwritten without comparing to the old value, and the old value is not in the statement."
+   }
+  },
+  {
+   "cand": "S15",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "pairing / opening check of the PLONK verifier",
+    "consumer_meaning": "a true return from Verify means a valid KZG opening proof exists for the vk's circuit",
+    "constrained": "no",
+    "how": "contracts/contracts/verifiers/PlonkVerifier.sol:581-583 uses only the staticcall success flag; the pairing output at 0x00 is never read (line 585 commented out, `check` at 474/497 unused, return at 925). Acceptance rests on a scalar equation whose inputs are proof-supplied."
+   }
+  }
+ ],
+ "warnings": [
+  {
+   "cand": "S14",
+   "pattern": "OTHER",
+   "consumer_file": "contracts/contracts/ZkEvmV2.sol",
+   "consumer_function": "_finalizeBlocks",
+   "effect": "currentTimestamp is overwritten (line 182) from caller-supplied block timestamps",
+   "unbound_value": "relation between the new block timestamps and the previous currentTimestamp: only ts < block.timestamp is checked (line 158), and the old timestamp is not part of the proven statement",
+   "explanation": "The contract never compares the new timestamps with the stored currentTimestamp, and the hash covers only block data, not the previous timestamp. A submitted proof can therefore set currentTimestamp to a value older than the stored one and move the timer backwards, unless the absent circuit enforces monotonicity. Nothing in this repository enforces it.",
+   "confidence": "L",
+   "related": [
+    "contracts/contracts/ZkEvmV2.sol::finalizeBlocks",
+    "contracts/contracts/ZkEvmV2.sol::_verifyProof"
+   ]
+  }
+ ],
+ "decisions": [
+  {
+   "cand": "L0",
+   "drop_ok": true,
+   "reason": "Final warning at ZkEvmV2.sol::finalizeBlocks already reports block roots and timestamps in _blocksData as unbound. Same location and value."
+  },
+  {
+   "cand": "L1",
+   "drop_ok": true,
+   "reason": "Final P1 warning at ZkEvmV2.sol::_processBlockTransactions covers the same L1->L2 message hashes taken from the caller-chosen tx. Same function."
+  },
+  {
+   "cand": "L2",
+   "drop_ok": true,
+   "reason": "Final P1 warning at ZkEvmV2.sol::_processBlockLogs covers the L2->L1 messageHash read from caller-supplied logs. Same function."
+  },
+  {
+   "cand": "L3",
+   "drop_ok": true,
+   "reason": "Final warning at ZkEvmV2.sol::finalizeBlocks lists timestamps and currentL2BlockNumber/currentTimestamp writes as unbound. Same function."
+  },
+  {
+   "cand": "L4",
+   "drop_ok": true,
+   "reason": "Same unbound value (anchoring tx identity, to/from/selector) and same location as the final P1 warning at _processBlockTransactions."
+  },
+  {
+   "cand": "L5",
+   "drop_ok": true,
+   "reason": "Same unbound value (log emitter and event type) and same location as the final P1 warning at _processBlockLogs."
+  },
+  {
+   "cand": "L6",
+   "drop_ok": true,
+   "reason": "Final P2 warning at ZkEvmV2.sol::_finalizeBlocks reports the missing deployment domain (chain ID, address(this)) in the hash."
+  },
+  {
+   "cand": "L7",
+   "drop_ok": true,
+   "reason": "Final warnings at ZkEvmV2.sol::_verifyProof already report the vk that does not bind input[0] and the ignored pairing result."
+  },
+  {
+   "cand": "L8",
+   "drop_ok": true,
+   "reason": "Same unbound values (roots, head, message hashes) as the final finalizeBlocks warning, at the same function."
+  },
+  {
+   "cand": "L9",
+   "drop_ok": true,
+   "reason": "Same unbound value and location as the final P1 warning at _processBlockLogs. That warning already covers the claimMessage payout path and the rate-limit cap."
+  },
+  {
+   "cand": "L10",
+   "drop_ok": true,
+   "reason": "Final P4 warning at ZkEvmV2.sol::_finalizeBlocks reports the same stored roots and head, including the line-121 parent-root consequence."
+  },
+  {
+   "cand": "L11",
+   "drop_ok": true,
+   "reason": "_feeRecipient is a caller argument of claimMessage. It is not part of any proof statement, so this is not a ZK binding question. The review concluded it is the intended claim-fee incentive. Exclusion 9: 'Generic best-practice warnings ... when the verifier already binds every argument the app acts on and no concrete consumer misuses it.'"
+  },
+  {
+   "cand": "S12",
+   "drop_ok": true,
+   "reason": "Final warning at prover/backend/prover/circuit.go::Define reports the same unconstrained X (X^5 == X5 with private X5)."
+  },
+  {
+   "cand": "S13",
+   "drop_ok": true,
+   "reason": "The P2 warning at ZkEvmV2.sol::_finalizeBlocks reports the same missing chain ID, address(this) and L2 service address in input[0]. The hash is built in the same function."
+  },
+  {
+   "cand": "S14",
+   "drop_ok": false,
+   "reason": "currentTimestamp is overwritten with no comparison to the old value, and the old value is not in the statement. The review dropped this as UNKNOWN because the circuit is absent, but that is not a valid drop. No final warning reports the missing monotonicity check at _finalizeBlocks. The finalizeBlocks warning only covers timestamp values being unbound, and no numbered exclusion applies."
+  },
+  {
+   "cand": "S15",
+   "drop_ok": true,
+   "reason": "Final P4 warning at contracts/contracts/verifiers/PlonkVerifier.sol::Verify reports that the pairing output at 0x00 is never read."
+  }
+ ],
+ "info": {
+  "seconds": 42.2,
+  "cost_usd": 0.10520289999999999,
+  "is_error": false
+ },
+ "raw": "{\"decisions\": [\n{\"cand\": \"L0\", \"drop_ok\": true, \"reason\": \"Final warning at ZkEvmV2.sol::finalizeBlocks already reports block roots and timestamps in _blocksData as unbound. Same location and value.\"},\n{\"cand\": \"L1\", \"drop_ok\": true, \"reason\": \"Final P1 warning at ZkEvmV2.sol::_processBlockTransactions covers the same L1->L2 message hashes taken from the caller-chosen tx. Same function.\"},\n{\"cand\": \"L2\", \"drop_ok\": true, \"reason\": \"Final P1 warning at ZkEvmV2.sol::_processBlockLogs covers the L2->L1 messageHash read from caller-supplied logs. Same function.\"},\n{\"cand\": \"L3\", \"drop_ok\": true, \"reason\": \"Final warning at ZkEvmV2.sol::finalizeBlocks lists timestamps and currentL2BlockNumber/currentTimestamp writes as unbound. Same function.\"},\n{\"cand\": \"L4\", \"drop_ok\": true, \"reason\": \"Same unbound value (anchoring tx identity, to/from/selector) and same location as the final P1 warning at _processBlockTransactions.\"},\n{\"cand\": \"L5\", \"drop_ok\": true, \"reason\": \"Same unbound value (log emitter and event type) and same location as the final P1 warning at _processBlockLogs.\"},\n{\"cand\": \"L6\", \"drop_ok\": true, \"reason\": \"Final P2 warning at ZkEvmV2.sol::_finalizeBlocks reports the missing deployment domain (chain ID, address(this)) in the hash.\"},\n{\"cand\": \"L7\", \"drop_ok\": true, \"reason\": \"Final warnings at ZkEvmV2.sol::_verifyProof already report the vk that does not bind input[0] and the ignored pairing result.\"},\n{\"cand\": \"L8\", \"drop_ok\": true, \"reason\": \"Same unbound values (roots, head, message hashes) as the final finalizeBlocks warning, at the same function.\"},\n{\"cand\": \"L9\", \"drop_ok\": true, \"reason\": \"Same unbound value and location as the final P1 warning at _processBlockLogs. That warning already covers the claimMessage payout path and the rate-limit cap.\"},\n{\"cand\": \"L10\", \"drop_ok\": true, \"reason\": \"Final P4 warning at ZkEvmV2.sol::_finalizeBlocks reports the same stored roots and head, including the line-121 parent-root consequence.\"},\n{\"cand\": \"L11\", \"drop_ok\": true, \"reason\": \"_feeRecipient is a caller argument of claimMessage. It is not part of any proof statement, so this is not a ZK binding question. The review concluded it is the intended claim-fee incentive. Exclusion 9: 'Generic best-practice warnings ... when the verifier already binds every argument the app acts on and no concrete consumer misuses it.'\"},\n{\"cand\": \"S12\", \"drop_ok\": true, \"reason\": \"Final warning at prover/backend/prover/circuit.go::Define reports the same unconstrained X (X^5 == X5 with private X5).\"},\n{\"cand\": \"S13\", \"drop_ok\": true, \"reason\": \"The P2 warning at ZkEvmV2.sol::_finalizeBlocks reports the same missing chain ID, address(this) and L2 service address in input[0]. The hash is built in the same function.\"},\n{\"cand\": \"S14\", \"drop_ok\": false, \"reason\": \"currentTimestamp is overwritten with no comparison to the old value, and the old value is not in the statement. The review dropped this as UNKNOWN because the circuit is absent, but that is not a valid drop. No final warning reports the missing monotonicity check at _finalizeBlocks. The finalizeBlocks warning only covers timestamp values being unbound, and no numbered exclusion applies.\"},\n{\"cand\": \"S15\", \"drop_ok\": true, \"reason\": \"Final P4 warning at contracts/contracts/verifiers/PlonkVerifier.sol::Verify reports that the pairing output at 0x00 is never read.\"}\n],\n\"warnings\": [\n{\"cand\": \"S14\", \"pattern\": \"OTHER\", \"consumer_file\": \"contracts/contracts/ZkEvmV2.sol\", \"consumer_function\": \"_finalizeBlocks\", \"effect\": \"currentTimestamp is overwritten (line 182) from caller-supplied block timestamps\", \"unbound_value\": \"relation between the new block timestamps and the previous currentTimestamp: only ts < block.timestamp is checked (line 158), and the old timestamp is not part of the proven statement\", \"explanation\": \"The contract never compares the new timestamps with the stored currentTimestamp, and the hash covers only block data, not the previous timestamp. A submitted proof can therefore set currentTimestamp to a value older than the stored one and move the timer backwards, unless the absent circuit enforces monotonicity. Nothing in this repository enforces it.\", \"confidence\": \"L\", \"related\": [\"contracts/contracts/ZkEvmV2.sol::finalizeBlocks\", \"contracts/contracts/ZkEvmV2.sol::_verifyProof\"]}\n]}"
+}

@@ -1,0 +1,17 @@
+[profile.default]
+src = "target"
+test = "test"
+out = "out"
+cache_path = "cache"
+libs = ["../L015/target/lib"]
+solc_version = "0.8.26"
+evm_version = "cancun"
+via_ir = true
+optimizer = true
+optimizer_runs = 100
+remappings = ["@openzeppelin/contracts/=../L015/target/lib/oz/contracts/", "@openzeppelin/contracts-upgradeable/=../L015/target/lib/oz-up/contracts/", "forge-std/=../L015/target/lib/forge-std/src/", "common/=../common/"]
+[invariant]
+runs = 20000
+depth = 32
+shrink_run_limit = 30
+fail_on_revert = false

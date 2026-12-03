@@ -1,0 +1,101 @@
+{
+ "step": "multiloc",
+ "findings": [
+  {
+   "warnings": [
+    0,
+    1
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "contracts/AttestData.sol",
+     "function": "verifyWithDataAttestation"
+    },
+    {
+     "role": "helper",
+     "file": "contracts/AttestData.sol",
+     "function": "attestData"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    2
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "contracts/AttestData.sol",
+     "function": "verifyWithDataAttestation"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    3,
+    7
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "src/circuit/modules/polycommit.rs",
+     "function": "HashCircuit"
+    },
+    {
+     "role": "consumer",
+     "file": "contracts/AttestData.sol",
+     "function": "verifyWithDataAttestation"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    4,
+    5
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "contracts/AttestData.sol",
+     "function": "verifyWithDataAttestation"
+    },
+    {
+     "role": "helper",
+     "file": "contracts/AttestData.sol",
+     "function": "getInstancesCalldata"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    6
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "contracts/AttestData.sol",
+     "function": "verifyWithDataAttestation"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    8
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "src/circuit/modules/poseidon.rs",
+     "function": "HashCircuit"
+    }
+   ]
+  }
+ ],
+ "info": {
+  "seconds": 11.8,
+  "cost_usd": 0.052160899999999996,
+  "is_error": false
+ },
+ "raw": "{\"findings\": [{\"warnings\": [0, 1], \"locations\": [{\"role\": \"consumer\", \"file\": \"contracts/AttestData.sol\", \"function\": \"verifyWithDataAttestation\"}, {\"role\": \"helper\", \"file\": \"contracts/AttestData.sol\", \"function\": \"attestData\"}]}, {\"warnings\": [2], \"locations\": [{\"role\": \"consumer\", \"file\": \"contracts/AttestData.sol\", \"function\": \"verifyWithDataAttestation\"}]}, {\"warnings\": [3, 7], \"locations\": [{\"role\": \"proof-side\", \"file\": \"src/circuit/modules/polycommit.rs\", \"function\": \"HashCircuit\"}, {\"role\": \"consumer\", \"file\": \"contracts/AttestData.sol\", \"function\": \"verifyWithDataAttestation\"}]}, {\"warnings\": [4, 5], \"locations\": [{\"role\": \"consumer\", \"file\": \"contracts/AttestData.sol\", \"function\": \"verifyWithDataAttestation\"}, {\"role\": \"helper\", \"file\": \"contracts/AttestData.sol\", \"function\": \"getInstancesCalldata\"}]}, {\"warnings\": [6], \"locations\": [{\"role\": \"consumer\", \"file\": \"contracts/AttestData.sol\", \"function\": \"verifyWithDataAttestation\"}]}, {\"warnings\": [8], \"locations\": [{\"role\": \"proof-side\", \"file\": \"src/circuit/modules/poseidon.rs\", \"function\": \"HashCircuit\"}]}]}"
+}

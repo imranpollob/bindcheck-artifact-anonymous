@@ -1,0 +1,318 @@
+{
+ "step": "nodrop",
+ "candidates": [
+  {
+   "cand": "W0",
+   "kind": "withdrawn-warning",
+   "warning": {
+    "pattern": "P2",
+    "consumer_file": "contracts/contracts/Poll.sol",
+    "consumer_function": "processMessages",
+    "effect": "state write of sbCommitment, currentMessageBatchIndex and processingComplete",
+    "unbound_value": "start batch index of the first processMessages call (the last partial message batch is skipped, and the set of processed messages is incomplete)",
+    "explanation": "On the first call the index is floor(numMessages/size)*size and is then unconditionally reduced by one batch (Poll.sol:481-486), so when numMessages % size != 0 the partial last batch is never the one proved, the first full batch is proven twice, and processingComplete turns true (Poll.sol:510) with the last messages unapplied. The tally then runs on a state that omits the latest votes, and the owner cannot fix it.",
+    "confidence": "M",
+    "related": [
+     "contracts/contracts/Poll.sol::updateMessageProcessingData",
+     "contracts/contracts/Poll.sol::genProcessMessagesPackedVals",
+     "circuits/circom/processMessages.circom::ProcessMessages"
+    ]
+   }
+  },
+  {
+   "cand": "L1",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "PollProcessorAndTallyer.processMessages",
+    "effect": "state write",
+    "value": "pollId / chain / contract domain of the processed commands",
+    "source": "not in the statement",
+    "verdict": "UNBOUND",
+    "why": "cmdPollId is decoded in ProcessOne but never constrained or made public; nothing in the hash names the poll, chain or contract"
+   }
+  },
+  {
+   "cand": "L2",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "PollProcessorAndTallyer.processMessages",
+    "effect": "state write",
+    "value": "which messages are applied (padded slots)",
+    "source": "private witness msgs[i] for i >= batchEndIndex",
+    "verdict": "UNBOUND",
+    "why": "the mux replaces only the leaf hash; msgs[i] and encPubKeys[i] still feed commands[i] and ProcessOne"
+   }
+  },
+  {
+   "cand": "L3",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "PollProcessorAndTallyer.processMessages",
+    "effect": "state write",
+    "value": "state transition when numMessages == 0 (or on any padded slot)",
+    "source": "all slots padded, msgs[] private",
+    "verdict": "UNBOUND",
+    "why": "With zero messages batchEndIndex = 0 and every leaf is muxed to the zero value, yet all batchSize msgs[i] still go through ProcessOne (processMessages.circom:194-204, 261-316). The prover can commit arbitrary signed-command effects while the contract treats this as a valid empty processing. Same root cause as the padded-slot warning."
+   }
+  },
+  {
+   "cand": "L4",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "PollProcessorAndTallyer.processMessages",
+    "effect": "state write currentMessageBatchIndex / processingComplete / sbCommitment",
+    "value": "batch start index and completeness of processed messages",
+    "source": "contract-computed at Poll.sol:481-486 and 503-511",
+    "verdict": "UNBOUND",
+    "why": "The proof binds whatever index the contract passes, but the contract never makes the last partial batch (numMessages not a multiple of batch size) get processed, and marks processing complete anyway. The final sbCommitment then omits those messages"
+   }
+  },
+  {
+   "cand": "L5",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E2",
+    "fn": "PollProcessorAndTallyer.tallyVotes",
+    "effect": "state write tallyCommitment",
+    "value": "_newTallyCommitment",
+    "source": "caller arg",
+    "verdict": "UNBOUND",
+    "why": "public via input[3], but on the first batch the circuit does not tie currentResults, currentSpentVoiceCreditSubtotal and currentPerVOSpentVoiceCredits to any commitment (tallyVotes.circom:269-271)"
+   }
+  },
+  {
+   "cand": "S6",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "(none)",
+    "consumer_meaning": "Stale prod main for BatchUpdateStateTree(8,11,3,4); not used by Poll.sol",
+    "constrained": "no",
+    "how": "circuits/circom/prod/batchUpdateStateTree_small.circom:1 includes ../batchUpdateStateTree.circom, which is not in the repo. The main is not compilable and has no consumer. The live statement producer for E1 is circuits/circom/processMessages.circom::ProcessMessages (rows below)."
+   }
+  },
+  {
+   "cand": "S7",
+   "kind": "statement-row",
+   "row": {
+    "id": "S2",
+    "public": "(none)",
+    "consumer_meaning": "Stale prod main for QuadVoteTally(8,2,3); not used by Poll.sol",
+    "constrained": "no",
+    "how": "circuits/circom/prod/quadVoteTally_small.circom:1 includes ../quadVoteTally.circom, which is not in the repo. The live statement producer for E2 is circuits/circom/tallyVotes.circom::TallyVotes (rows below)."
+   }
+  },
+  {
+   "cand": "S8",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1b",
+    "public": "cmdPollId (not public)",
+    "consumer_meaning": "The command applies to this poll",
+    "constrained": "no",
+    "how": "MessageToCommand outputs pollId (messageToCommand.circom:51). It reaches StateLeafAndBallotTransformer.cmdPollId and is never read: not wired into MessageValidator and not compared to any public value."
+   }
+  },
+  {
+   "cand": "S9",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1b",
+    "public": "chain id / contract address / verifier domain",
+    "consumer_meaning": "A command or authorization is valid only for this deployment",
+    "constrained": "no",
+    "how": "The command preimage (packedCommand[0..3]) holds only stateIndex, voteOption, weight, nonce, pollId, newPubKey and salt. The statement hash omits chain and contract. Only the pollId problem is reported."
+   }
+  },
+  {
+   "cand": "P10",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S2b",
+    "public": "currentTallyCommitment",
+    "consumer_meaning": "Stored tallyCommitment (the prior tally state)",
+    "constrained": "partial",
+    "how": "Gate: isFirstBatch = IsZero(batchStartIndex), derived from the public batchNum, so the contract fixes it. On non-first batches hz = recomputed commitment === currentTallyCommitment (tallyVotes.circom:258-271). On the first batch hz is 0, so only currentTallyCommitment == 0 is enforced and currentResults, currentSpentVoiceCreditSubtotal and currentPerVOSpentVoiceCredits are free private inputs that are added into the new tally. The contract default is 0, not the documented empty-tally commitment."
+   }
+  },
+  {
+   "cand": "P11",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S2b",
+    "public": "newTallyCommitment",
+    "consumer_meaning": "The tally commitment after adding this batch",
+    "constrained": "partial",
+    "how": "newTallyCommitmentHasher.hash === newTallyCommitment (tallyVotes.circom:299-307). The inputs are batch votes plus the first-batch-unconstrained current values. Votes are tied to ballots by the vote-tree root checks (lines 126-133)."
+   }
+  },
+  {
+   "cand": "P12",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1b",
+    "public": "inputHash preimage (genProcessMessagesPublicInputHash, Poll.sol:577-584)",
+    "consumer_meaning": "A digest of the Poll's processing context",
+    "constrained": "partial",
+    "how": "Covered: maxVoteOptions, numSignUps, batch start and end (packedVals); coordinatorPubKeyHash; messageRoot; currentSbCommitment; newSbCommitment; deployTime+duration. Poll fields omitted from the preimage: maxMessages (read only by Poll.publishMessage, not by the circuit), the poll id / chain / MACI address, and tree depths and batch size (these select the vk through VkRegistry sigs, Poll.sol:540-545). Nothing the circuit reads is omitted except the poll id, which ProcessOne decodes and never uses; that is the existing P2 warning."
+   }
+  },
+  {
+   "cand": "P13",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S2b",
+    "public": "inputHash preimage (genTallyVotesPublicInputHash, Poll.sol:654-664)",
+    "consumer_meaning": "A digest of the tally step",
+    "constrained": "partial",
+    "how": "Covered: batchNum, numSignUps, sbCommitment, tallyCommitment, newTallyCommitment. Omitted: the poll identity (only via sbCommitment), tallyBatchSize, maxVoteOptions and the vk-keying depths. The circuit does not read an omitted field. Its batchSize comes from the 5^intStateTreeDepth constant and numVoteOptions from voteOptionTreeDepth, so no omitted field is exposed."
+   }
+  },
+  {
+   "cand": "P14",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1b",
+    "public": "coordPrivKey, currentStateRoot/BallotRoot, salts, msgs, encPubKeys, path elements (private)",
+    "consumer_meaning": "Prover-supplied witnesses",
+    "constrained": "partial",
+    "how": "currentStateRoot and currentBallotRoot are committed through currentSbCommitment (processMessages.circom:125-129). coordPrivKey is tied to the hashed coordPubKey (lines 235-238). msgs[i] and encPubKeys[i] are tied to the root only for real slots (lines 194-204), so the padded slots are free. The padded-slot warning stands."
+   }
+  },
+  {
+   "cand": "S15",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1b",
+    "public": "Command signed message (the 4 packed words, verifySignature.circom:130-142)",
+    "consumer_meaning": "A signature authorises a vote for this poll",
+    "constrained": "no",
+    "how": "Signed fields are stateIndex, voteOption, weight, nonce, pollId, newPubKey.x/y and salt. No chain id or contract address is signed. The circuit ignores pollId. This is covered by the existing cmdPollId warning at ProcessMessages and Poll.processMessages."
+   }
+  },
+  {
+   "cand": "P16",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S2b",
+    "public": "tallyBatchSize narrowing (MACI.deployPoll)",
+    "consumer_meaning": "5^intStateTreeDepth fits uint8",
+    "constrained": "partial",
+    "how": "Params.sol:16-19 uses uint8 batch sizes; MACI.sol:295-296 builds them with `5 ** uint8(depth)` under solc 0.7 (unchecked). For a depth of 4, 625 wraps. The tally vk is keyed by depths only (VkRegistry.sol:44-53), so a wrapped contract tallyBatchSize only changes the loop bound batchStartIndex <= numSignUps. The circuit still rejects out-of-range batches, so this fails closed and I am not reporting it."
+   }
+  }
+ ],
+ "warnings": [
+  {
+   "cand": "L2",
+   "pattern": "P1",
+   "consumer_file": "contracts/contracts/Poll.sol",
+   "consumer_function": "processMessages",
+   "effect": "state write sbCommitment / currentMessageBatchIndex / processingComplete",
+   "unbound_value": "msgs[i] and encPubKeys[i] for padded slots i >= batchEndIndex (including every slot when numMessages == 0)",
+   "explanation": "The circuit muxes only the Merkle leaf to the zero value for padded slots. The private msgs[i] still decrypt and run through ProcessOne, so a prover can apply arbitrary signed commands even for an empty batch, while the contract accepts the proof as valid processing. The proof does not fix this, and the stored sbCommitment then includes effects of commands that were never published.",
+   "confidence": "H",
+   "related": [
+    "circuits/circom/processMessages.circom::ProcessMessages",
+    "circuits/circom/processMessages.circom::ProcessOne"
+   ]
+  }
+ ],
+ "decisions": [
+  {
+   "cand": "W0",
+   "drop_ok": true,
+   "reason": "The withdrawn warning is restored as the last final warning, at the same location (Poll.sol::processMessages) and for the same start batch index value."
+  },
+  {
+   "cand": "L1",
+   "drop_ok": true,
+   "reason": "A final warning already reports the poll id / domain of the processed commands at contracts/contracts/Poll.sol::processMessages, the same primary location."
+  },
+  {
+   "cand": "L2",
+   "drop_ok": false,
+   "reason": "The final warning for padded slots is at the circuit (ProcessMessages), not at this row's location, Poll.sol::processMessages. A warning at a different primary location does not allow a drop. The padded slots still run through ProcessOne and the contract acts on the resulting sbCommitment."
+  },
+  {
+   "cand": "L3",
+   "drop_ok": false,
+   "reason": "This has the same root cause as L2: with zero messages every slot is padded but still goes through ProcessOne. The existing warning is at the circuit, not at Poll.processMessages, so it is covered by the single warning written for L2."
+  },
+  {
+   "cand": "L4",
+   "drop_ok": true,
+   "reason": "The restored final warning at Poll.sol::processMessages covers the same value (the skipped partial last batch and processingComplete), at the same location."
+  },
+  {
+   "cand": "L5",
+   "drop_ok": true,
+   "reason": "A final warning at Poll.sol::tallyVotes already reports the same first-batch unbound current tally that lets a tallyCommitment be stored from unsupported results."
+  },
+  {
+   "cand": "S6",
+   "drop_ok": true,
+   "reason": "Item 4: this stale prod main has no public values, includes a file that is not in the repo, and has no consumer, so there is nothing an attacker can change while keeping a valid proof."
+  },
+  {
+   "cand": "S7",
+   "drop_ok": true,
+   "reason": "Item 4: this stale prod main has no public values, includes a file that is not in the repo, and has no consumer, so there is nothing an attacker can change while keeping a valid proof."
+  },
+  {
+   "cand": "S8",
+   "drop_ok": true,
+   "reason": "The unbound cmdPollId is already reported by the final warning at circuits/circom/processMessages.circom::ProcessMessages, where the unbound value enters the effect path. That warning's related list includes the transformer and validator."
+  },
+  {
+   "cand": "S9",
+   "drop_ok": true,
+   "reason": "The final warnings at ProcessMessages and at genProcessMessagesPublicInputHash already state the unbound value as poll / chain / contract domain."
+  },
+  {
+   "cand": "P10",
+   "drop_ok": true,
+   "reason": "The first-batch current tally witnesses are already reported at tallyVotes.circom::ResultCommitmentVerifier, the same location as the circuit check cited in the row."
+  },
+  {
+   "cand": "P11",
+   "drop_ok": true,
+   "reason": "The only unbound inputs to newTallyCommitment are the first-batch current values, which are already reported at ResultCommitmentVerifier. The votes are tied to ballots by the vote-tree root checks at lines 126-133."
+  },
+  {
+   "cand": "P12",
+   "drop_ok": true,
+   "reason": "The only omitted field the circuit reads is the poll id, which is covered by the final warning at Poll.sol::genProcessMessagesPublicInputHash. maxMessages is read only by publishMessage, and the tree depths / batch size select the vk."
+  },
+  {
+   "cand": "P13",
+   "drop_ok": true,
+   "reason": "The circuit takes its batch size and vote options from fixed depth constants. The omitted tallyBatchSize can only make the proof fail (see P16), and the poll identity is bound through sbCommitment. Item 4 (fails closed) applies."
+  },
+  {
+   "cand": "P14",
+   "drop_ok": true,
+   "reason": "The only free witnesses are the padded-slot msgs and encPubKeys, which the final warning at ProcessMessages already reports. The other witnesses are tied to the hashed commitments."
+  },
+  {
+   "cand": "S15",
+   "drop_ok": true,
+   "reason": "The review already notes this is covered by the cmdPollId warnings at ProcessMessages and Poll.processMessages."
+  },
+  {
+   "cand": "P16",
+   "drop_ok": true,
+   "reason": "Item 4: \"Fails closed: mismatches that only make the verifier or consumer revert, reject or expire.\" A wrapped tallyBatchSize only changes a loop bound, and the circuit rejects out-of-range batches. No wrong value is accepted."
+  }
+ ],
+ "info": {
+  "seconds": 37.0,
+  "cost_usd": 0.10606489999999999,
+  "is_error": false
+ },
+ "raw": "{\"decisions\":[{\"cand\":\"W0\",\"drop_ok\":true,\"reason\":\"The withdrawn warning is restored as the last final warning, at the same location (Poll.sol::processMessages) and for the same start batch index value.\"},{\"cand\":\"L1\",\"drop_ok\":true,\"reason\":\"A final warning already reports the poll id / domain of the processed commands at contracts/contracts/Poll.sol::processMessages, the same primary location.\"},{\"cand\":\"L2\",\"drop_ok\":false,\"reason\":\"The final warning for padded slots is at the circuit (ProcessMessages), not at this row's location, Poll.sol::processMessages. A warning at a different primary location does not allow a drop. The padded slots still run through ProcessOne and the contract acts on the resulting sbCommitment.\"},{\"cand\":\"L3\",\"drop_ok\":false,\"reason\":\"This has the same root cause as L2: with zero messages every slot is padded but still goes through ProcessOne. The existing warning is at the circuit, not at Poll.processMessages, so it is covered by the single warning written for L2.\"},{\"cand\":\"L4\",\"drop_ok\":true,\"reason\":\"The restored final warning at Poll.sol::processMessages covers the same value (the skipped partial last batch and processingComplete), at the same location.\"},{\"cand\":\"L5\",\"drop_ok\":true,\"reason\":\"A final warning at Poll.sol::tallyVotes already reports the same first-batch unbound current tally that lets a tallyCommitment be stored from unsupported results.\"},{\"cand\":\"S6\",\"drop_ok\":true,\"reason\":\"Item 4: this stale prod main has no public values, includes a file that is not in the repo, and has no consumer, so there is nothing an attacker can change while keeping a valid proof.\"},{\"cand\":\"S7\",\"drop_ok\":true,\"reason\":\"Item 4: this stale prod main has no public values, includes a file that is not in the repo, and has no consumer, so there is nothing an attacker can change while keeping a valid proof.\"},{\"cand\":\"S8\",\"drop_ok\":true,\"reason\":\"The unbound cmdPollId is already reported by the final warning at circuits/circom/processMessages.circom::ProcessMessages, where the unbound value enters the effect path. That warning's related list includes the transformer and validator.\"},{\"cand\":\"S9\",\"drop_ok\":true,\"reason\":\"The final warnings at ProcessMessages and at genProcessMessagesPublicInputHash already state the unbound value as poll / chain / contract domain.\"},{\"cand\":\"P10\",\"drop_ok\":true,\"reason\":\"The first-batch current tally witnesses are already reported at tallyVotes.circom::ResultCommitmentVerifier, the same location as the circuit check cited in the row.\"},{\"cand\":\"P11\",\"drop_ok\":true,\"reason\":\"The only unbound inputs to newTallyCommitment are the first-batch current values, which are already reported at ResultCommitmentVerifier. The votes are tied to ballots by the vote-tree root checks at lines 126-133.\"},{\"cand\":\"P12\",\"drop_ok\":true,\"reason\":\"The only omitted field the circuit reads is the poll id, which is covered by the final warning at Poll.sol::genProcessMessagesPublicInputHash. maxMessages is read only by publishMessage, and the tree depths / batch size select the vk.\"},{\"cand\":\"P13\",\"drop_ok\":true,\"reason\":\"The circuit takes its batch size and vote options from fixed depth constants. The omitted tallyBatchSize can only make the proof fail (see P16), and the poll identity is bound through sbCommitment. Item 4 (fails closed) applies.\"},{\"cand\":\"P14\",\"drop_ok\":true,\"reason\":\"The only free witnesses are the padded-slot msgs and encPubKeys, which the final warning at ProcessMessages already reports. The other witnesses are tied to the hashed commitments.\"},{\"cand\":\"S15\",\"drop_ok\":true,\"reason\":\"The review already notes this is covered by the cmdPollId warnings at ProcessMessages and Poll.processMessages.\"},{\"cand\":\"P16\",\"drop_ok\":true,\"reason\":\"Item 4: \\\"Fails closed: mismatches that only make the verifier or consumer revert, reject or expire.\\\" A wrapped tallyBatchSize only changes a loop bound, and the circuit rejects out-of-range batches. No wrong value is accepted.\"}],\"warnings\":[{\"cand\":\"L2\",\"pattern\":\"P1\",\"consumer_file\":\"contracts/contracts/Poll.sol\",\"consumer_function\":\"processMessages\",\"effect\":\"state write sbCommitment / currentMessageBatchIndex / processingComplete\",\"unbound_value\":\"msgs[i] and encPubKeys[i] for padded slots i >= batchEndIndex (including every slot when numMessages == 0)\",\"explanation\":\"The circuit muxes only the Merkle leaf to the zero value for padded slots. The private msgs[i] still decrypt and run through ProcessOne, so a prover can apply arbitrary signed commands even for an empty batch, while the contract accepts the proof as valid processing. The proof does not fix this, and the stored sbCommitment then includes effects of commands that were never published.\",\"confidence\":\"H\",\"related\":[\"circuits/circom/processMessages.circom::ProcessMessages\",\"circuits/circom/processMessages.circom::ProcessOne\"]}]}"
+}

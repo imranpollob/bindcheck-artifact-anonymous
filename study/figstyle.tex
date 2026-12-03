@@ -1,0 +1,62 @@
+% Shared style for all BindCheck figures (standalone TikZ, true size).
+% IEEEtran compsoc a4: \columnwidth = 235.5pt, \textwidth = 489.1pt.
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\renewcommand{\ttdefault}{txtt}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,backgrounds,
+  shapes.geometric,shapes.misc,decorations.pathreplacing,matrix}
+
+% ---- palette (Okabe--Ito, colour-blind safe; meaning fixed across figures)
+\definecolor{proof}{HTML}{0072B2}   % fixed by the proof / statement
+\definecolor{atk}{HTML}{D55E00}     % chosen by the attacker / unbound
+\definecolor{open}{HTML}{7A7A7A}    % open by policy
+\definecolor{ok}{HTML}{009E73}      % accepted / bound
+\definecolor{ink}{HTML}{222222}
+\colorlet{proofbg}{proof!9}
+\colorlet{atkbg}{atk!10}
+\colorlet{openbg}{black!5}
+\colorlet{panel}{black!3}
+\colorlet{rule}{black!35}
+
+\tikzset{
+  every picture/.style={line width=0.6pt, >={Stealth[length=4pt,width=3.2pt]},
+    font=\footnotesize, color=ink},
+  box/.style={draw=rule, rounded corners=2pt, fill=white, align=center,
+    inner sep=3pt},
+  comp/.style={draw=ink!70, rounded corners=2.5pt, fill=panel, align=center,
+    inner sep=4pt, font=\footnotesize\bfseries},
+  bound/.style={draw=proof, thick},
+  unbound/.style={draw=atk, thick, dash pattern=on 2.5pt off 1.5pt},
+  openst/.style={draw=open, thick, dash pattern=on 0.8pt off 1.2pt},
+  fld/.style={draw=rule, fill=white, minimum height=11pt, inner sep=2pt,
+    font=\ttfamily\scriptsize, anchor=west},
+  fldP/.style={fld, draw=proof, fill=proofbg},
+  fldA/.style={fld, draw=atk, fill=atkbg, dash pattern=on 2pt off 1pt},
+  fldO/.style={fld, draw=open, fill=openbg},
+  lbl/.style={font=\scriptsize, align=center, inner sep=1pt},
+  tag/.style={font=\scriptsize\bfseries, inner sep=1.5pt, rounded corners=1pt},
+}
+
+% inline code-token marks (need two pdflatex runs)
+\newcommand{\tm}[3][\ttfamily\scriptsize]{\tikz[remember picture,baseline=(#2.base),font=#1]
+  \node[inner sep=0.6pt,outer sep=0pt](#2){\strut#3};}
+\newcommand{\cP}[1]{\textcolor{proof}{#1}}
+\newcommand{\cA}[1]{\textcolor{atk}{#1}}
+\newcommand{\cO}[1]{\textcolor{open}{#1}}
+\newcommand{\cm}[1]{\textcolor{black!50}{#1}}  % code comment
+\newcommand{\kw}[1]{\textbf{#1}}
+
+% hand-drawn icons (no icon fonts in the TeX image)
+\newcommand{\person}[2][ink]{% \person[colour]{scale}
+  \begin{tikzpicture}[scale=#2,baseline=-0.5ex]
+    \fill[#1] (0,0.22) circle (0.075);
+    \fill[#1] (-0.13,-0.02) .. controls (-0.13,0.12) and (0.13,0.12) .. (0.13,-0.02) -- cycle;
+  \end{tikzpicture}}
+\newcommand{\okmark}{\textcolor{ok}{\ensuremath{\checkmark}}}
+\newcommand{\xmark}{\textcolor{atk}{\ensuremath{\times}}}
+
+% smallest text in figures is 6pt (print legibility)
+\renewcommand{\tiny}{\fontsize{6}{7}\selectfont}

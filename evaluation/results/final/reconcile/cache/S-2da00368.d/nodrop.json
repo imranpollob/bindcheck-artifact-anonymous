@@ -1,0 +1,150 @@
+{
+ "step": "nodrop",
+ "candidates": [
+  {
+   "cand": "L0",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "mErc20Host._mintExternal",
+    "effect": "mint mTokens; accumulator write",
+    "value": "source block anchor of accAmountIn",
+    "source": "not in journal",
+    "verdict": "UNBOUND",
+    "why": "no block, header or finality anchor in the blob, and the consumer compares none. With L1inclusion skipped on the sequencer path, the cumulative budget cannot be tied to a canonical source block."
+   }
+  },
+  {
+   "cand": "L1",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E2",
+    "fn": "mTokenGateway._outHere",
+    "effect": "safeTransfer underlying",
+    "value": "source block anchor of accAmountOut",
+    "source": "not in journal",
+    "verdict": "UNBOUND",
+    "why": "same missing anchor, on the host-chain state that releases funds"
+   }
+  },
+  {
+   "cand": "L2",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E4",
+    "fn": "mErc20Host._liquidateExternal",
+    "effect": "liquidate/seize",
+    "value": "source block anchor of accAmountIn",
+    "source": "not in journal",
+    "verdict": "UNBOUND",
+    "why": "same missing anchor"
+   }
+  },
+  {
+   "cand": "L3",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E5",
+    "fn": "mErc20Host._repayExternal",
+    "effect": "repay debt",
+    "value": "source block anchor of accAmountIn",
+    "source": "not in journal",
+    "verdict": "UNBOUND",
+    "why": "same missing anchor"
+   }
+  },
+  {
+   "cand": "P4",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "journal[i].accAmountOut (bytes 72-104)",
+    "consumer_meaning": "the cumulative amount withdrawn on the host for this sender",
+    "constrained": "partial",
+    "how": "The consumer budgets against it with `_accAmountOut - accAmountOut[_sender] >= amount` (mTokenGateway.sol:231). It carries the same missing anchor as accAmountIn."
+   }
+  },
+  {
+   "cand": "S5",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "source block anchor (hash/height/Steel commitment)",
+    "consumer_meaning": "which source-chain block the cumulative counters were read at",
+    "constrained": "no",
+    "how": "Not in the 113-byte entry and not compared anywhere. `Steel` is imported in mErc20Host.sol:12 and ZkVerifier.sol:15 but `Steel.validateCommitment` is never called. The consumer cannot tell which block or fork the counters came from."
+   }
+  },
+  {
+   "cand": "S6",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "source gateway address / token",
+    "consumer_meaning": "the source contract whose accAmountIn is reported",
+    "constrained": "no",
+    "how": "Not in the journal. `market` names only the destination. If the guest hardcodes the gateway it is fixed by the image, but that is unverifiable here (UNKNOWN, not reported)."
+   }
+  }
+ ],
+ "warnings": [
+  {
+   "cand": "S6",
+   "pattern": "P2",
+   "consumer_file": "src/libraries/mTokenProofDecoderLib.sol",
+   "consumer_function": "decodeJournal",
+   "effect": "supplies the accAmountIn budget that mintExternal, repayExternal and liquidateExternal act on (mint, repay, seize)",
+   "unbound_value": "source gateway address / token whose cumulative accAmountIn the journal reports",
+   "explanation": "The journal entry has no source-gateway or token field and `market` names only the destination. If the guest takes the queried source contract as an uncommitted input, a prover could report counters from an attacker-chosen contract with a valid proof. The host would then mint, repay or liquidate against that inflated budget. The CREATE3 same-address deployment makes a fixed gateway plausible but is unconfirmed without the guest.",
+   "confidence": "L",
+   "related": [
+    "src/mToken/host/mErc20Host.sol::_verifyProof",
+    "src/mToken/host/mErc20Host.sol::_mintExternal",
+    "src/verifier/ZkVerifier.sol::verifyInput"
+   ]
+  }
+ ],
+ "decisions": [
+  {
+   "cand": "L0",
+   "drop_ok": true,
+   "reason": "Final warning already reports the same unbound value (source-chain block anchor of accAmountIn) at src/mToken/host/mErc20Host.sol::_mintExternal."
+  },
+  {
+   "cand": "L1",
+   "drop_ok": true,
+   "reason": "Final warning already reports the block anchor of accAmountOut at src/mToken/extension/mTokenGateway.sol::_outHere."
+  },
+  {
+   "cand": "L2",
+   "drop_ok": true,
+   "reason": "Final warning already reports the same anchor at src/mToken/host/mErc20Host.sol::_liquidateExternal."
+  },
+  {
+   "cand": "L3",
+   "drop_ok": true,
+   "reason": "Final warning already reports the same anchor at src/mToken/host/mErc20Host.sol::_repayExternal."
+  },
+  {
+   "cand": "P4",
+   "drop_ok": true,
+   "reason": "The row's only stated gap is the missing block anchor on accAmountOut, consumed at mTokenGateway.sol:231 inside _outHere. A final warning reports this same value at src/mToken/extension/mTokenGateway.sol::_outHere."
+  },
+  {
+   "cand": "S5",
+   "drop_ok": true,
+   "reason": "The same missing source block anchor, including the unused Steel import, is reported by the final warning at src/mToken/host/mErc20Host.sol::_verifyProof, and by the _mintExternal, _repayExternal and _liquidateExternal warnings."
+  },
+  {
+   "cand": "S6",
+   "drop_ok": false,
+   "reason": "The source gateway address or token is not in the journal and no cited check binds it. The CREATE3 same-address argument was explicitly unconfirmed without the guest. If the guest takes the queried contract as a prover-supplied input, it changes what accAmountIn means. EXCLUSIONS item 1 does not cover an uncommitted prover input, and no other exclusion applies."
+  }
+ ],
+ "info": {
+  "seconds": 21.0,
+  "cost_usd": 0.0701489,
+  "is_error": false
+ },
+ "raw": "```json\n{\"decisions\": [\n{\"cand\": \"L0\", \"drop_ok\": true, \"reason\": \"Final warning already reports the same unbound value (source-chain block anchor of accAmountIn) at src/mToken/host/mErc20Host.sol::_mintExternal.\"},\n{\"cand\": \"L1\", \"drop_ok\": true, \"reason\": \"Final warning already reports the block anchor of accAmountOut at src/mToken/extension/mTokenGateway.sol::_outHere.\"},\n{\"cand\": \"L2\", \"drop_ok\": true, \"reason\": \"Final warning already reports the same anchor at src/mToken/host/mErc20Host.sol::_liquidateExternal.\"},\n{\"cand\": \"L3\", \"drop_ok\": true, \"reason\": \"Final warning already reports the same anchor at src/mToken/host/mErc20Host.sol::_repayExternal.\"},\n{\"cand\": \"P4\", \"drop_ok\": true, \"reason\": \"The row's only stated gap is the missing block anchor on accAmountOut, consumed at mTokenGateway.sol:231 inside _outHere. A final warning reports this same value at src/mToken/extension/mTokenGateway.sol::_outHere.\"},\n{\"cand\": \"S5\", \"drop_ok\": true, \"reason\": \"The same missing source block anchor, including the unused Steel import, is reported by the final warning at src/mToken/host/mErc20Host.sol::_verifyProof, and by the _mintExternal, _repayExternal and _liquidateExternal warnings.\"},\n{\"cand\": \"S6\", \"drop_ok\": false, \"reason\": \"The source gateway address or token is not in the journal and no cited check binds it. The CREATE3 same-address argument was explicitly unconfirmed without the guest. If the guest takes the queried contract as a prover-supplied input, it changes what accAmountIn means. EXCLUSIONS item 1 does not cover an uncommitted prover input, and no other exclusion applies.\"}\n],\n\"warnings\": [\n{\"cand\": \"S6\", \"pattern\": \"P2\", \"consumer_file\": \"src/libraries/mTokenProofDecoderLib.sol\", \"consumer_function\": \"decodeJournal\", \"effect\": \"supplies the accAmountIn budget that mintExternal, repayExternal and liquidateExternal act on (mint, repay, seize)\", \"unbound_value\": \"source gateway address / token whose cumulative accAmountIn the journal reports\", \"explanation\": \"The journal entry has no source-gateway or token field and `market` names only the destination. If the guest takes the queried source contract as an uncommitted input, a prover could report counters from an attacker-chosen contract with a valid proof. The host would then mint, repay or liquidate against that inflated budget. The CREATE3 same-address deployment makes a fixed gateway plausible but is unconfirmed without the guest.\", \"confidence\": \"L\", \"related\": [\"src/mToken/host/mErc20Host.sol::_verifyProof\", \"src/mToken/host/mErc20Host.sol::_mintExternal\", \"src/verifier/ZkVerifier.sol::verifyInput\"]}\n]}\n```"
+}

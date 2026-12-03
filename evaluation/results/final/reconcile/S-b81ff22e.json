@@ -1,0 +1,143 @@
+[
+  {
+    "pattern": "P3",
+    "consumer_file": "src/lightclient/LightClient.sol",
+    "consumer_function": "step",
+    "effect": "timestamps[slot] = block.timestamp, which restarts the delay timer read by TargetAMB.requireLightClientDelay",
+    "unbound_value": "timestamps[finalizedSlot], the time the slot's header became usable",
+    "explanation": "`step` calls setTimestamp(finalizedSlot, block.timestamp) on every accepted proof. It has no used-proof key and no check that the slot is new. Anyone can resubmit an already-seen valid step proof for an already-stored slot, and the 5-minute MIN_LIGHT_CLIENT_DELAY restarts. That repeatedly blocks executeMessage and executeMessageFromLog for that slot. The same replay also hits the case where setHead hit a header conflict and returned early.",
+    "confidence": "H",
+    "related": [
+      "src/lightclient/LightClient.sol::setTimestamp",
+      "src/amb/TargetAMB.sol::requireLightClientDelay",
+      "src/amb/TargetAMB.sol::executeMessageFromLog",
+      "src/amb/TargetAMB.sol::executeMessage"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P3",
+    "consumer_file": "src/lightclient/LightClient.sol",
+    "consumer_function": "step",
+    "effect": "head = finalizedSlot, a regressable head pointer exposed through ILightClient.head()",
+    "unbound_value": "head, the latest finalized slot",
+    "explanation": "setHead assigns `head = slot` whenever the slot's stored header is empty or equal to the new root. It never requires `slot > head`. Replaying an older valid step proof whose slot has no stored header, or the same one again, moves `head` backwards. Integrators reading `head()` as the latest finalized slot are misled.",
+    "confidence": "M",
+    "related": [
+      "src/lightclient/LightClient.sol::setHead",
+      "src/lightclient/interfaces/ILightClient.sol::head"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F1"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/lightclient/LightClient.sol",
+    "consumer_function": "zkLightClientStep",
+    "effect": "headers[slot], executionStateRoots[slot] and head are written from a step proof, and later trusted by TargetAMB to execute messages",
+    "unbound_value": "network identity (genesis validators root, fork version or signing domain, source chain ID) behind the step proof",
+    "explanation": "The step public input `t` covers only slots, participation, header root, execution state root and the stored committee poseidon. The constructor's GENESIS_VALIDATORS_ROOT and SOURCE_CHAIN_ID are never put into `t` or compared with anything proven. Which beacon network a proof speaks for depends on constants inside a circuit and verifying key that are absent from the repo and that the contract cannot check. A LightClient deployed with immutables for one network but the verifier for another would accept that network's headers as the source chain's.",
+    "confidence": "M",
+    "related": [
+      "src/lightclient/StepVerifier.sol::verifyProofStep",
+      "src/lightclient/LightClient.sol::step",
+      "src/lightclient/LightClient.sol::rotate",
+      "src/amb/TargetAMB.sol::executeMessageFromLog"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F2"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/lightclient/LightClient.sol",
+    "consumer_function": "zkLightClientRotate",
+    "effect": "syncCommitteePoseidons[nextPeriod] is stored from a rotate proof and becomes the committee trusted for every later step proof",
+    "unbound_value": "network identity (genesis validators root, fork version or signing domain, source chain ID) behind the rotate proof",
+    "explanation": "The 65 rotate inputs hold only syncCommitteeSSZ, the poseidon and finalizedHeaderRoot. The constructor's GENESIS_VALIDATORS_ROOT and SOURCE_CHAIN_ID are never part of the statement or compared with it. Which network's committee the proof speaks for depends on constants in a circuit and verifying key that are not in the repo and that the contract cannot check. A committee accepted from the wrong network would become the root of trust for every later step.",
+    "confidence": "M",
+    "related": [
+      "src/lightclient/RotateVerifier.sol::verifyProofRotate",
+      "src/lightclient/LightClient.sol::rotate",
+      "src/lightclient/LightClient.sol::setSyncCommitteePoseidon",
+      "src/lightclient/LightClient.sol::zkLightClientStep"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F3"
+  },
+  {
+    "pattern": "P3",
+    "consumer_file": "src/amb/TargetAMB.sol",
+    "consumer_function": "executeMessageFromLog",
+    "effect": "recipient.call is made with caller-chosen gas, and messageStatus[messageRoot] is written afterwards, which blocks any later execution of that message",
+    "unbound_value": "gas forwarded to the recipient call, taken from the caller's tx gas and not part of the proven message",
+    "explanation": "Any third party can submit a victim's valid, proven message with just enough gas for the outer call but too little for the recipient. The recipient call then fails, and if the failure is recorded in messageStatus, _checkPreconditions rejects every later attempt. The message owner's one-shot execution is consumed by someone else's call, and the proof cannot prevent it because gas is outside the statement.",
+    "confidence": "L",
+    "related": [
+      "src/amb/TargetAMB.sol::executeMessage",
+      "src/amb/TargetAMB.sol::_checkPreconditions"
+    ],
+    "source": "nodrop",
+    "location_role": "primary",
+    "finding_id": "F4"
+  },
+  {
+    "pattern": "P3",
+    "consumer_file": "src/lightclient/LightClient.sol",
+    "consumer_function": "setHead",
+    "effect": "head = finalizedSlot, a regressable head pointer exposed through ILightClient.head()",
+    "unbound_value": "head, the latest finalized slot",
+    "explanation": "setHead assigns `head = slot` whenever the slot's stored header is empty or equal to the new root. It never requires `slot > head`. Replaying an older valid step proof whose slot has no stored header, or the same one again, moves `head` backwards. Integrators reading `head()` as the latest finalized slot are misled.",
+    "confidence": "M",
+    "related": [
+      "src/lightclient/LightClient.sol::step",
+      "src/lightclient/interfaces/ILightClient.sol::head"
+    ],
+    "source": "multiloc",
+    "location_role": "helper",
+    "finding_id": "F1",
+    "parent_source": "ledger"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/lightclient/LightClient.sol",
+    "consumer_function": "step",
+    "effect": "headers[slot], executionStateRoots[slot] and head are written from a step proof, and later trusted by TargetAMB to execute messages",
+    "unbound_value": "network identity (genesis validators root, fork version or signing domain, source chain ID) behind the step proof",
+    "explanation": "The step public input `t` covers only slots, participation, header root, execution state root and the stored committee poseidon. The constructor's GENESIS_VALIDATORS_ROOT and SOURCE_CHAIN_ID are never put into `t` or compared with anything proven. Which beacon network a proof speaks for depends on constants inside a circuit and verifying key that are absent from the repo and that the contract cannot check. A LightClient deployed with immutables for one network but the verifier for another would accept that network's headers as the source chain's.",
+    "confidence": "M",
+    "related": [
+      "src/lightclient/LightClient.sol::zkLightClientStep",
+      "src/lightclient/StepVerifier.sol::verifyProofStep",
+      "src/lightclient/LightClient.sol::rotate",
+      "src/amb/TargetAMB.sol::executeMessageFromLog"
+    ],
+    "source": "multiloc",
+    "location_role": "consumer",
+    "finding_id": "F2",
+    "parent_source": "ledger"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/lightclient/LightClient.sol",
+    "consumer_function": "rotate",
+    "effect": "syncCommitteePoseidons[nextPeriod] is stored from a rotate proof and becomes the committee trusted for every later step proof",
+    "unbound_value": "network identity (genesis validators root, fork version or signing domain, source chain ID) behind the rotate proof",
+    "explanation": "The 65 rotate inputs hold only syncCommitteeSSZ, the poseidon and finalizedHeaderRoot. The constructor's GENESIS_VALIDATORS_ROOT and SOURCE_CHAIN_ID are never part of the statement or compared with it. Which network's committee the proof speaks for depends on constants in a circuit and verifying key that are not in the repo and that the contract cannot check. A committee accepted from the wrong network would become the root of trust for every later step.",
+    "confidence": "M",
+    "related": [
+      "src/lightclient/LightClient.sol::zkLightClientRotate",
+      "src/lightclient/RotateVerifier.sol::verifyProofRotate",
+      "src/lightclient/LightClient.sol::setSyncCommitteePoseidon",
+      "src/lightclient/LightClient.sol::zkLightClientStep"
+    ],
+    "source": "multiloc",
+    "location_role": "consumer",
+    "finding_id": "F3",
+    "parent_source": "ledger"
+  }
+]

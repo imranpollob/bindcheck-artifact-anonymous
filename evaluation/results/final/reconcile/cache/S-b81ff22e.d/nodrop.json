@@ -1,0 +1,151 @@
+{
+ "step": "nodrop",
+ "candidates": [
+  {
+   "cand": "L0",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "LightClient.step",
+    "effect": "timestamps[slot]=block.timestamp",
+    "value": "timer start for the slot",
+    "source": "block.timestamp, written on every call",
+    "verdict": "UNBOUND",
+    "why": "There is no used-proof key and no check that the slot is new. Replaying any valid step proof for an already-stored slot restarts the delay that TargetAMB reads."
+   }
+  },
+  {
+   "cand": "L1",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "LightClient.step",
+    "effect": "head=slot",
+    "value": "head pointer",
+    "source": "finalizedSlot of any valid proof",
+    "verdict": "UNBOUND",
+    "why": "setHead (LightClient.sol:198) has no `slot > head` requirement, so an older valid proof moves `head` backwards."
+   }
+  },
+  {
+   "cand": "L2",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "LightClient.step",
+    "effect": "replay key",
+    "value": "step proof replay",
+    "source": "none",
+    "verdict": "UNBOUND",
+    "why": "There is no used-proof or monotonic key. This is the P3 pointer and timer warning from PASS 1. Other values stay first-write-wins: headers and executionStateRoots only write when empty or equal, otherwise they set `consistent=false`, which is exclusion 3 for proven conflicts."
+   }
+  },
+  {
+   "cand": "P3",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "t[0], the 253-bit truncation of the sha256 chain over attestedSlot, finalizedSlot, participation, finalizedHeaderRoot, executionStateRoot, syncCommitteePoseidon",
+    "consumer_meaning": "The proof shows a sync committee with the stored poseidon signed an attested header at attestedSlot. That header finalizes finalizedHeaderRoot at finalizedSlot, with that execution state root and that participation count.",
+    "constrained": "partial",
+    "how": "The consumer rebuilds t from its own struct and the stored poseidon (LightClient.sol:142-158), so every committed field is bound to the proof. The mask is `& (2^253-1)` after toLittleEndian, and the verifier range-checks inputs (StepVerifier.sol:274). Collision resistance drops by 3 bits and no useful collision is feasible, so the truncation is not exploitable. Inside the circuit, the SSZ finality and execution branches, the BLS domain, and `participation` as a real signer count are UNKNOWN because the circuit is absent."
+   }
+  },
+  {
+   "cand": "S4",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "implicit context: genesis validators root, fork version or signing domain, source chain",
+    "consumer_meaning": "The proof is for the beacon chain named by GENESIS_VALIDATORS_ROOT and SOURCE_CHAIN_ID.",
+    "constrained": "no",
+    "how": "None of these are in t. The immutables GENESIS_VALIDATORS_ROOT, GENESIS_TIME and SOURCE_CHAIN_ID are set in the constructor (LightClient.sol:80-84) and never fed to the verifier or compared with anything in the statement. Only GENESIS_TIME and SECONDS_PER_SLOT are used, for the future-slot check. Whether the network is pinned depends entirely on constants hardcoded in the unreviewable circuit and its verifying key."
+   }
+  },
+  {
+   "cand": "X5",
+   "kind": "excluded-row",
+   "row": {
+    "id": "E3",
+    "fn": "LightClient.rotate",
+    "effect": "consistent=false",
+    "value": "conflict flag",
+    "source": "a second proven poseidon for the same period",
+    "verdict": "EXCLUDED",
+    "why": "Exclusion 3: both values are proven. The write is idempotent for the same value."
+   }
+  },
+  {
+   "cand": "X6",
+   "kind": "excluded-row",
+   "row": {
+    "id": "E2",
+    "fn": "TargetAMB.executeMessageFromLog",
+    "effect": "call gas",
+    "value": "gas forwarded to recipient.call",
+    "source": "caller's tx gas",
+    "verdict": "EXCLUDED",
+    "why": "Exclusion 8/10: gas griefing is a liveness issue, not a proof-binding one."
+   }
+  }
+ ],
+ "warnings": [
+  {
+   "cand": "X6",
+   "pattern": "P3",
+   "consumer_file": "src/amb/TargetAMB.sol",
+   "consumer_function": "executeMessageFromLog",
+   "effect": "recipient.call is made with caller-chosen gas, and messageStatus[messageRoot] is written afterwards, which blocks any later execution of that message",
+   "unbound_value": "gas forwarded to the recipient call, taken from the caller's tx gas and not part of the proven message",
+   "explanation": "Any third party can submit a victim's valid, proven message with just enough gas for the outer call but too little for the recipient. The recipient call then fails, and if the failure is recorded in messageStatus, _checkPreconditions rejects every later attempt. The message owner's one-shot execution is consumed by someone else's call, and the proof cannot prevent it because gas is outside the statement.",
+   "confidence": "L",
+   "related": [
+    "src/amb/TargetAMB.sol::executeMessage",
+    "src/amb/TargetAMB.sol::_checkPreconditions"
+   ]
+  }
+ ],
+ "decisions": [
+  {
+   "cand": "L0",
+   "drop_ok": true,
+   "reason": "Final warning 1 (P3, LightClient.sol::step) reports the same unbound value, timestamps[finalizedSlot], at the same location."
+  },
+  {
+   "cand": "L1",
+   "drop_ok": true,
+   "reason": "Final warning 2 (P3, LightClient.sol::step) already reports the head regression with the same unbound value, via setHead, at the same location."
+  },
+  {
+   "cand": "L2",
+   "drop_ok": true,
+   "reason": "This row is the replay-key form of the pointer and timer problem, which final warnings 1 and 2 already report at LightClient.sol::step. The headers and executionStateRoots first-write conflicts fall under EXCLUSIONS item 13, 'conflict-detection logic between proven records'."
+  },
+  {
+   "cand": "P3",
+   "drop_ok": true,
+   "reason": "Under item 4 there is no concrete attacker action. The consumer rebuilds t from its own struct and the stored poseidon, so every committed field is bound. The 3-bit truncation gives no feasible collision, and no field is omitted from the digest. The circuit internals marked UNKNOWN are not something the contract can see or an attacker can change."
+  },
+  {
+   "cand": "S4",
+   "drop_ok": true,
+   "reason": "Final warnings 3 and 4 (P2) already report the same unbound value, network identity (genesis validators root, fork version or signing domain, source chain ID). Warning 3 sits at LightClient.sol::zkLightClientStep, the step verifier call, and warning 4 at zkLightClientRotate."
+  },
+  {
+   "cand": "X5",
+   "drop_ok": true,
+   "reason": "EXCLUSIONS item 13: 'conflict-detection logic between proven records'. The consistent=false write needs a second proven poseidon for the same period, and a replay of the same value is idempotent and touches no pointer or timer."
+  },
+  {
+   "cand": "X6",
+   "drop_ok": false,
+   "reason": "Item 8 does not apply to a payer or caller whose copied call consumes the proof owner's one-shot item. The gas forwarded to recipient.call is caller-chosen and not bound by the proof. Per the review, _checkPreconditions rejects anything other than NOT_EXECUTED, so a third party submitting the victim's proven message with too little gas could, if a failed call is recorded in messageStatus, permanently consume it. The review dismissed this as gas griefing without citing a check that stops it."
+  }
+ ],
+ "info": {
+  "seconds": 24.2,
+  "cost_usd": 0.0719989,
+  "is_error": false
+ },
+ "raw": "{\"decisions\": [{\"cand\": \"L0\", \"drop_ok\": true, \"reason\": \"Final warning 1 (P3, LightClient.sol::step) reports the same unbound value, timestamps[finalizedSlot], at the same location.\"}, {\"cand\": \"L1\", \"drop_ok\": true, \"reason\": \"Final warning 2 (P3, LightClient.sol::step) already reports the head regression with the same unbound value, via setHead, at the same location.\"}, {\"cand\": \"L2\", \"drop_ok\": true, \"reason\": \"This row is the replay-key form of the pointer and timer problem, which final warnings 1 and 2 already report at LightClient.sol::step. The headers and executionStateRoots first-write conflicts fall under EXCLUSIONS item 13, 'conflict-detection logic between proven records'.\"}, {\"cand\": \"P3\", \"drop_ok\": true, \"reason\": \"Under item 4 there is no concrete attacker action. The consumer rebuilds t from its own struct and the stored poseidon, so every committed field is bound. The 3-bit truncation gives no feasible collision, and no field is omitted from the digest. The circuit internals marked UNKNOWN are not something the contract can see or an attacker can change.\"}, {\"cand\": \"S4\", \"drop_ok\": true, \"reason\": \"Final warnings 3 and 4 (P2) already report the same unbound value, network identity (genesis validators root, fork version or signing domain, source chain ID). Warning 3 sits at LightClient.sol::zkLightClientStep, the step verifier call, and warning 4 at zkLightClientRotate.\"}, {\"cand\": \"X5\", \"drop_ok\": true, \"reason\": \"EXCLUSIONS item 13: 'conflict-detection logic between proven records'. The consistent=false write needs a second proven poseidon for the same period, and a replay of the same value is idempotent and touches no pointer or timer.\"}, {\"cand\": \"X6\", \"drop_ok\": false, \"reason\": \"Item 8 does not apply to a payer or caller whose copied call consumes the proof owner's one-shot item. The gas forwarded to recipient.call is caller-chosen and not bound by the proof. Per the review, _checkPreconditions rejects anything other than NOT_EXECUTED, so a third party submitting the victim's proven message with too little gas could, if a failed call is recorded in messageStatus, permanently consume it. The review dismissed this as gas griefing without citing a check that stops it.\"}], \"warnings\": [{\"cand\": \"X6\", \"pattern\": \"P3\", \"consumer_file\": \"src/amb/TargetAMB.sol\", \"consumer_function\": \"executeMessageFromLog\", \"effect\": \"recipient.call is made with caller-chosen gas, and messageStatus[messageRoot] is written afterwards, which blocks any later execution of that message\", \"unbound_value\": \"gas forwarded to the recipient call, taken from the caller's tx gas and not part of the proven message\", \"explanation\": \"Any third party can submit a victim's valid, proven message with just enough gas for the outer call but too little for the recipient. The recipient call then fails, and if the failure is recorded in messageStatus, _checkPreconditions rejects every later attempt. The message owner's one-shot execution is consumed by someone else's call, and the proof cannot prevent it because gas is outside the statement.\", \"confidence\": \"L\", \"related\": [\"src/amb/TargetAMB.sol::executeMessage\", \"src/amb/TargetAMB.sol::_checkPreconditions\"]}]}"
+}

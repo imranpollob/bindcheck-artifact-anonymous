@@ -1,0 +1,129 @@
+[
+  {
+    "pattern": "P1",
+    "consumer_file": "zkevm-circuits/src/pi_circuit.rs",
+    "consumer_function": "new",
+    "effect": "public pi_hash/data_hash (consumed on L1 to accept post_state_root and withdraw_root) does not fix which L1 messages were executed, so a prover can inject L1-message txs that L1 never sees",
+    "unbound_value": "completeness and multiplicity of L1-message hashes inside data_hash (rows gated by the witness is_rpi_padding)",
+    "explanation": "The PI circuit only checks that each non-padding L1 hash row is an L1 tx hash in the tx table, and is_rpi_padding is a free witness (boolean and monotone only). Nothing forces every L1Msg tx in the tx table to appear once. An extra L1 tx with queue_index = total_l1_popped_before - 1 adds 0 to num_all_txs, begin_tx skips the L1 nonce check, and chunk_txbytes covers only L2 txs, so a prover can execute a fabricated L1 message while data_hash, num_all_txs and every other public value match the honest batch.",
+    "confidence": "H",
+    "related": [
+      "zkevm-circuits/src/pi_circuit.rs::assign_data_bytes",
+      "zkevm-circuits/src/pi_circuit.rs::assign_field",
+      "zkevm-circuits/src/tx_circuit.rs::new",
+      "zkevm-circuits/src/evm_circuit/execution/begin_tx.rs::configure",
+      "zkevm-circuits/src/super_circuit.rs::SuperCircuit"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "zkevm-circuits/src/state_circuit/constraint_builder.rs",
+    "consumer_function": "build_general_constraints",
+    "effect": "chunk prev_state_root (start_state_root export) embedded in pi_hash and accepted by the L1 consumer",
+    "unbound_value": "start_state_root: the state_root cell of the Start row, not linked to the old_root of the first MPT update (no state_root continuity across access groups)",
+    "explanation": "state_root is constrained only to equal the previous row for non-account tags and to match (old_root, new_root) via the MPT lookup on last-access Account/AccountStorage rows, using the immediately preceding row's root. Non-last rows of a multi-row group and the first row of each group are unconstrained, so the Start-row root (exported as start_state_root and committed as prev_state_root) can differ from the root the MPT updates actually start from. A prover can claim the finalized root as prev_state_root while executing from a different state.",
+    "confidence": "M",
+    "related": [
+      "zkevm-circuits/src/state_circuit.rs::assign_with_region",
+      "zkevm-circuits/src/state_circuit/constraint_builder.rs::build_account_storage_constraints",
+      "zkevm-circuits/src/state_circuit/constraint_builder.rs::build_account_constraints",
+      "zkevm-circuits/src/pi_circuit.rs::connect_export",
+      "zkevm-circuits/src/mpt_circuit.rs::new"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F1"
+  },
+  {
+    "pattern": "P3",
+    "consumer_file": "zkevm-circuits/src/tx_circuit.rs",
+    "consumer_function": "new",
+    "effect": "execution of L1 messages (deposits) in the chunk, whose count is committed through block num_all_txs in data_hash",
+    "unbound_value": "uniqueness and monotonicity of L1 queue_index (tx nonce) across executed L1 txs (queue_index - total_l1_popped_before is never range-checked or compared)",
+    "explanation": "num_all_txs_acc adds queue_index - total_l1_popped_before + 1 in the field with no ordering or range constraint, so a repeated or out-of-order L1 tx contributes 0 or a negative increment while the total still equals the committed 16-bit NumAllTxs. Combined with a one-way hash-list lookup in the PI circuit, a prover can execute one L1 message twice, reorder, or insert an extra L1 tx while the proven data_hash and block counts stay identical to the honest batch.",
+    "confidence": "M",
+    "related": [
+      "zkevm-circuits/src/pi_circuit.rs::new",
+      "zkevm-circuits/src/pi_circuit.rs::assign_data_bytes",
+      "zkevm-circuits/src/evm_circuit/execution/begin_tx.rs::configure"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F2"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "zkevm-circuits/src/pi_circuit.rs",
+    "consumer_function": "pi_bytes",
+    "effect": "chunk pi_hash (and the batch public_input_hash built from it) accepted by the L1 consumer",
+    "unbound_value": "start_l1_queue_index (the chunk's L1 queue offset, initial total_l1_popped_before)",
+    "explanation": "pi_bytes hashes chain_id, the three roots, data_hash and chunk_txbytes_hash but omits start_l1_queue_index, which get_num_all_txs and the tx circuit's total_l1_popped_before still read as a free witness. The offset is not linked to the previous chunk's end, and queue-index gaps counted in the committed num_txs are measured against a prover-chosen start, so queue positions can be relocated without changing the pi hash.",
+    "confidence": "M",
+    "related": [
+      "zkevm-circuits/src/pi_circuit.rs::get_num_all_txs",
+      "zkevm-circuits/src/tx_circuit.rs::new",
+      "zkevm-circuits/src/pi_circuit.rs::new",
+      "aggregator/src/chunk.rs::from_witness_block"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F3"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "aggregator/src/blob.rs",
+    "consumer_function": "get_challenge_digest_preimage",
+    "effect": "batch public_input_hash (z, y) accepted by L1 together with a blob point-evaluation proof",
+    "unbound_value": "blob commitment / versioned hash (the posted blob) is not part of the challenge z or of the batch pi hash",
+    "explanation": "z is derived only from metadata and chunk tx-data digests, so the proof never commits to which blob C is posted. A committer who knows z can post a blob B' = P_D + delta with delta(z) = 0 and a matching versioned hash C'. The point-evaluation check and the pi hash still pass, so the executed L2 tx data D is not what is available on L1.",
+    "confidence": "M",
+    "related": [
+      "aggregator/src/batch.rs::extract_hash_preimages",
+      "aggregator/src/batch.rs::construct",
+      "aggregator/src/aggregation/circuit.rs::synthesize",
+      "aggregator/src/aggregation/blob_data.rs::assign"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F4"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "aggregator/src/aggregation/blob_data.rs",
+    "consumer_function": "assign",
+    "effect": "in-circuit challenge digest (z) and the batch public_input_hash accepted by L1 with a blob point-evaluation proof",
+    "unbound_value": "blob commitment / versioned hash is absent from the in-circuit challenge-digest preimage (metadata digest || chunk data digests only)",
+    "explanation": "BlobDataConfig::assign builds and constrains the challenge-digest preimage RLC from the metadata digest and the MAX_AGG_SNARKS chunk digests only, then links it to z through the barycentric chip. No commitment or versioned hash enters z or the batch pi hash, so the circuit proves the evaluation of the proven data but not that it is the blob the consumer pins.",
+    "confidence": "M",
+    "related": [
+      "aggregator/src/blob.rs::get_challenge_digest_preimage",
+      "aggregator/src/aggregation/circuit.rs::synthesize",
+      "aggregator/src/batch.rs::extract_hash_preimages"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F4"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "zkevm-circuits/src/tx_circuit.rs",
+    "consumer_function": "new",
+    "effect": "chunk pi_hash (and the batch public_input_hash built from it) accepted by the L1 consumer",
+    "unbound_value": "start_l1_queue_index (the chunk's L1 queue offset, initial total_l1_popped_before)",
+    "explanation": "pi_bytes hashes chain_id, the three roots, data_hash and chunk_txbytes_hash but omits start_l1_queue_index, which get_num_all_txs and the tx circuit's total_l1_popped_before still read as a free witness. The offset is not linked to the previous chunk's end, and queue-index gaps counted in the committed num_txs are measured against a prover-chosen start, so queue positions can be relocated without changing the pi hash.",
+    "confidence": "M",
+    "related": [
+      "zkevm-circuits/src/pi_circuit.rs::pi_bytes",
+      "zkevm-circuits/src/pi_circuit.rs::get_num_all_txs",
+      "zkevm-circuits/src/pi_circuit.rs::new",
+      "aggregator/src/chunk.rs::from_witness_block"
+    ],
+    "source": "multiloc",
+    "location_role": "proof-side",
+    "finding_id": "F3",
+    "parent_source": "ledger"
+  }
+]

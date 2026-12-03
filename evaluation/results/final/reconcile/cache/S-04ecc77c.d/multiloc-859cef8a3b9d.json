@@ -1,0 +1,122 @@
+{
+ "step": "multiloc",
+ "findings": [
+  {
+   "warnings": [
+    0,
+    1
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "canoe/sp1-cc/client/src/main.rs",
+     "function": "main"
+    },
+    {
+     "role": "consumer",
+     "file": "canoe/sp1-cc/verifier/src/lib.rs",
+     "function": "validate_cert_receipt"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    2
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "canoe/sp1-cc/verifier/src/lib.rs",
+     "function": "validate_cert_receipt"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    3
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "crates/proof/src/preloaded_eigenda_provider.rs",
+     "function": "from_witness"
+    },
+    {
+     "role": "check-site",
+     "file": "crates/zkvm-verification/src/lib.rs",
+     "function": "eigenda_witness_to_preloaded_provider"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    4
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "crates/proof/src/preloaded_eigenda_provider.rs",
+     "function": "from_witness"
+    },
+    {
+     "role": "check-site",
+     "file": "crates/zkvm-verification/src/lib.rs",
+     "function": "eigenda_witness_to_preloaded_provider"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    5
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "crates/proof/src/preloaded_eigenda_provider.rs",
+     "function": "from_witness"
+    },
+    {
+     "role": "check-site",
+     "file": "crates/zkvm-verification/src/lib.rs",
+     "function": "eigenda_witness_to_preloaded_provider"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    6,
+    7
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "crates/proof/src/preloaded_eigenda_provider.rs",
+     "function": "from_witness"
+    },
+    {
+     "role": "helper",
+     "file": "crates/proof/src/preloaded_eigenda_provider.rs",
+     "function": "batch_verify"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    8
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "crates/proof/src/preloaded_eigenda_provider.rs",
+     "function": "from_witness"
+    }
+   ]
+  }
+ ],
+ "info": {
+  "seconds": 14.4,
+  "cost_usd": 0.0560109,
+  "is_error": false
+ },
+ "raw": "{\"findings\":[{\"warnings\":[0,1],\"locations\":[{\"role\":\"proof-side\",\"file\":\"canoe/sp1-cc/client/src/main.rs\",\"function\":\"main\"},{\"role\":\"consumer\",\"file\":\"canoe/sp1-cc/verifier/src/lib.rs\",\"function\":\"validate_cert_receipt\"}]},{\"warnings\":[2],\"locations\":[{\"role\":\"consumer\",\"file\":\"canoe/sp1-cc/verifier/src/lib.rs\",\"function\":\"validate_cert_receipt\"}]},{\"warnings\":[3],\"locations\":[{\"role\":\"consumer\",\"file\":\"crates/proof/src/preloaded_eigenda_provider.rs\",\"function\":\"from_witness\"},{\"role\":\"check-site\",\"file\":\"crates/zkvm-verification/src/lib.rs\",\"function\":\"eigenda_witness_to_preloaded_provider\"}]},{\"warnings\":[4],\"locations\":[{\"role\":\"consumer\",\"file\":\"crates/proof/src/preloaded_eigenda_provider.rs\",\"function\":\"from_witness\"},{\"role\":\"check-site\",\"file\":\"crates/zkvm-verification/src/lib.rs\",\"function\":\"eigenda_witness_to_preloaded_provider\"}]},{\"warnings\":[5],\"locations\":[{\"role\":\"consumer\",\"file\":\"crates/proof/src/preloaded_eigenda_provider.rs\",\"function\":\"from_witness\"},{\"role\":\"check-site\",\"file\":\"crates/zkvm-verification/src/lib.rs\",\"function\":\"eigenda_witness_to_preloaded_provider\"}]},{\"warnings\":[6,7],\"locations\":[{\"role\":\"consumer\",\"file\":\"crates/proof/src/preloaded_eigenda_provider.rs\",\"function\":\"from_witness\"},{\"role\":\"helper\",\"file\":\"crates/proof/src/preloaded_eigenda_provider.rs\",\"function\":\"batch_verify\"}]},{\"warnings\":[8],\"locations\":[{\"role\":\"consumer\",\"file\":\"crates/proof/src/preloaded_eigenda_provider.rs\",\"function\":\"from_witness\"}]}]}"
+}

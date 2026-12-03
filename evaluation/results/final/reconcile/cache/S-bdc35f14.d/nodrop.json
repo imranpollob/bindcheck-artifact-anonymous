@@ -1,0 +1,237 @@
+{
+ "step": "nodrop",
+ "candidates": [
+  {
+   "cand": "W0",
+   "kind": "withdrawn-warning",
+   "warning": {
+    "pattern": "P3",
+    "consumer_file": "src/amb/TargetAMB.sol",
+    "consumer_function": "_executeMessage",
+    "effect": "Marks messageStatus[messageRoot] as EXECUTION_FAILED after a handler call that failed for any reason, which makes the message permanently unexecutable.",
+    "unbound_value": "gas forwarded to the recipient call and the resulting call outcome, chosen by the transaction submitter and not fixed by the proven message",
+    "explanation": "Anyone who sees a proven message (the SentMessage log is public) can submit it first with a gas limit that makes the handler call fail while leaving enough gas for the status write. The status is terminal, so the real sender's message can never be executed and any bridged value or action is lost. Nothing in the message root, proof or source log fixes the gas or the success of the call.",
+    "confidence": "M",
+    "related": [
+     "src/amb/TargetAMB.sol::executeMessage",
+     "src/amb/TargetAMB.sol::executeMessageFromLog",
+     "src/amb/TargetAMB.sol::_checkPreconditions"
+    ]
+   }
+  },
+  {
+   "cand": "L1",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "LightClient.step",
+    "effect": "proof validity context",
+    "value": "signing domain (fork version, genesis validators root) / chain identity",
+    "source": "not in statement",
+    "verdict": "UNBOUND",
+    "why": "The step public hash has no domain, fork version, genesis validators root or chain id. The immutable GENESIS_VALIDATORS_ROOT is stored but never used (LightClient.sol:36,80). Only the committee poseidon pins the signers."
+   }
+  },
+  {
+   "cand": "L2",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E3",
+    "fn": "LightClient.rotate",
+    "effect": "syncCommitteePoseidons write",
+    "value": "signing domain / chain identity (via processStep)",
+    "source": "not in statement",
+    "verdict": "UNBOUND",
+    "why": "Same as the E1 row, since the same step statement is used."
+   }
+  },
+  {
+   "cand": "P3",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "t[0].attestedSlot",
+    "consumer_meaning": "Slot of the attested header, which selects the signing committee period",
+    "constrained": "partial",
+    "how": "In the hash (LightClient.sol:153) and range-checked. It is not compared with finalizedSlot or the current slot except `getCurrentSlot() >= attestedSlot` (:97). The circuit's link between the attested header and this slot can't be checked because the circuit is absent."
+   }
+  },
+  {
+   "cand": "P4",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "t[0].finalizedHeaderRoot",
+    "consumer_meaning": "Beacon header root stored and trusted by TargetAMB",
+    "constrained": "partial",
+    "how": "In the hash (:154). It is bound if the circuit proves it against the signed attested header. The circuit is absent."
+   }
+  },
+  {
+   "cand": "P5",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "t[0].executionStateRoot",
+    "consumer_meaning": "Execution state root of the finalized block, used for storage proofs",
+    "constrained": "partial",
+    "how": "In the hash (:156). It is bound if the circuit proves it through the beacon body/payload branch (EXECUTION_STATE_ROOT_INDEX 402 is an unused constant). The circuit is absent."
+   }
+  },
+  {
+   "cand": "S6",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "signing domain / fork version / genesis validators root / chain id",
+    "consumer_meaning": "The signatures were made under this chain's BLS domain",
+    "constrained": "no",
+    "how": "Not in the hash. GENESIS_VALIDATORS_ROOT and SOURCE_CHAIN_ID are stored in the constructor but never read in verification. The consumer neither commits them nor compares them. This is the existing P2 warning at `zkLightClientStep`."
+   }
+  },
+  {
+   "cand": "P7",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S2",
+    "public": "inputs[0..31]",
+    "consumer_meaning": "syncCommitteeSSZ, big-endian byte per input (:171-175)",
+    "constrained": "partial",
+    "how": "Each byte is range-checked < r by the verifier, and the consumer fills them by division mod 256. The consumer never stores or compares the SSZ root. It matters only through the proof's link to the finalized header. The circuit is absent."
+   }
+  },
+  {
+   "cand": "P8",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S2",
+    "public": "period of the new committee",
+    "consumer_meaning": "nextPeriod = period(finalizedSlot) + 1",
+    "constrained": "partial",
+    "how": "Not a public input. It is derived from finalizedSlot, which is in the step hash, and from the assumption that the rotate circuit reads next_sync_committee from the finalized header. The circuit is absent."
+   }
+  },
+  {
+   "cand": "S9",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "omitted: signing domain / fork version / genesis validators root",
+    "consumer_meaning": "BLS signature domain used by the step circuit",
+    "constrained": "no",
+    "how": "Absent from the hash (LightClient.sol:153-157). `computeDomain` is unused (SimpleSerialize.sol:80), and the immutables are never passed to the verifier or compared. This is the existing P2 warning."
+   }
+  },
+  {
+   "cand": "X10",
+   "kind": "excluded-row",
+   "row": {
+    "id": "E3",
+    "fn": "LightClient.rotate",
+    "effect": "consistent flag",
+    "value": "conflict handling",
+    "source": "n/a",
+    "verdict": "EXCLUDED",
+    "why": "A mismatch needs a second valid conflicting proof. This is the designed inconsistency flag (exclusion 3/13)."
+   }
+  },
+  {
+   "cand": "X11",
+   "kind": "excluded-row",
+   "row": {
+    "id": "E2",
+    "fn": "TargetAMB.executeMessageFromLog",
+    "effect": "messageStatus write / handler call",
+    "value": "gas forwarded to recipient / execution outcome",
+    "source": "tx gas limit chosen by msg.sender",
+    "verdict": "EXCLUDED",
+    "why": "Not a proof-bound value (exclusion 8). A third party can only force a handler failure if the handler needs about 2 million gas or more, because the post-call status write must still fit in the remaining 1/64. Otherwise the transaction reverts and no status is stored, so the message stays executable."
+   }
+  }
+ ],
+ "warnings": [
+  {
+   "cand": "W0",
+   "pattern": "P3",
+   "consumer_file": "src/amb/TargetAMB.sol",
+   "consumer_function": "_executeMessage",
+   "effect": "Marks messageStatus[messageRoot] as EXECUTION_FAILED after a handler call that failed for any reason, which makes the message permanently unexecutable.",
+   "unbound_value": "gas forwarded to the recipient call and the resulting call outcome, chosen by the transaction submitter and not fixed by the proven message",
+   "explanation": "Anyone who sees a proven message (the SentMessage log is public) can submit it first with a gas limit that makes the handler call fail while leaving enough gas for the status write. The status is terminal, so the real sender's message can never be executed and any bridged value or action is lost. Nothing in the message root, proof or source log fixes the gas or the success of the call.",
+   "confidence": "M",
+   "related": [
+    "src/amb/TargetAMB.sol::executeMessage",
+    "src/amb/TargetAMB.sol::executeMessageFromLog",
+    "src/amb/TargetAMB.sol::_checkPreconditions"
+   ]
+  }
+ ],
+ "decisions": [
+  {
+   "cand": "W0",
+   "drop_ok": false,
+   "reason": "The review withdrew this because the attack needs a handler costing about 2M gas or more, so it is narrow but not refuted on every path. No file:line check binds the gas or outcome. EXCLUSIONS item 8 does not cover a caller whose call consumes another party's one-shot item (here messageStatus becomes a terminal EXECUTION_FAILED), and the attack is not 'verification only fails'. Restored."
+  },
+  {
+   "cand": "L1",
+   "drop_ok": true,
+   "reason": "Condition (1): the final warning at src/lightclient/LightClient.sol::step reports the same unbound value (signing domain / chain identity)."
+  },
+  {
+   "cand": "L2",
+   "drop_ok": true,
+   "reason": "Condition (1): the final warning at src/lightclient/LightClient.sol::rotate reports the same unbound value."
+  },
+  {
+   "cand": "P3",
+   "drop_ok": true,
+   "reason": "Condition (4): attestedSlot is in the step public hash (LightClient.sol:153), so the attacker cannot change it while keeping the proof valid. The only open point is the absent circuit's internal link, and no concrete attacker action is given."
+  },
+  {
+   "cand": "P4",
+   "drop_ok": true,
+   "reason": "Condition (4): finalizedHeaderRoot is in the step hash (:154). Changing it breaks the proof, and no attacker action is described."
+  },
+  {
+   "cand": "P5",
+   "drop_ok": true,
+   "reason": "Condition (4): executionStateRoot is in the step hash (:156). Changing it breaks the proof, and no attacker action is described."
+  },
+  {
+   "cand": "S6",
+   "drop_ok": true,
+   "reason": "Condition (1): same unbound value at the same primary location as the final warning at LightClient.sol::zkLightClientStep."
+  },
+  {
+   "cand": "P7",
+   "drop_ok": true,
+   "reason": "Condition (4): the SSZ bytes are public inputs checked by the rotate verifier, so changing them invalidates the proof. The consumer never acts on the SSZ root, and no concrete attacker action is given."
+  },
+  {
+   "cand": "P8",
+   "drop_ok": true,
+   "reason": "Condition (4): nextPeriod is derived from finalizedSlot, which is bound by the step hash. A different value for an already-set period only sets consistent=false, so there is no concrete attacker action."
+  },
+  {
+   "cand": "S9",
+   "drop_ok": true,
+   "reason": "Condition (1): same omitted signing domain at the same location as the final warning at zkLightClientStep."
+  },
+  {
+   "cand": "X10",
+   "drop_ok": true,
+   "reason": "Condition (3), EXCLUSIONS item 13: 'Defense-in-depth combinations ... and conflict-detection logic between proven records.' The consistent flag only fires on a second valid conflicting proof. It is not an older proven record overwriting a head pointer or timer."
+  },
+  {
+   "cand": "X11",
+   "drop_ok": false,
+   "reason": "Item 8 does not apply to a third party's copied call consuming the message's one-shot status. It is the same unbound value as W0, reported once at the shared _executeMessage."
+  }
+ ],
+ "info": {
+  "seconds": 28.0,
+  "cost_usd": 0.08294889999999999,
+  "is_error": false
+ },
+ "raw": "```json\n{\"decisions\":[\n{\"cand\":\"W0\",\"drop_ok\":false,\"reason\":\"The review withdrew this because the attack needs a handler costing about 2M gas or more, so it is narrow but not refuted on every path. No file:line check binds the gas or outcome. EXCLUSIONS item 8 does not cover a caller whose call consumes another party's one-shot item (here messageStatus becomes a terminal EXECUTION_FAILED), and the attack is not 'verification only fails'. Restored.\"},\n{\"cand\":\"L1\",\"drop_ok\":true,\"reason\":\"Condition (1): the final warning at src/lightclient/LightClient.sol::step reports the same unbound value (signing domain / chain identity).\"},\n{\"cand\":\"L2\",\"drop_ok\":true,\"reason\":\"Condition (1): the final warning at src/lightclient/LightClient.sol::rotate reports the same unbound value.\"},\n{\"cand\":\"P3\",\"drop_ok\":true,\"reason\":\"Condition (4): attestedSlot is in the step public hash (LightClient.sol:153), so the attacker cannot change it while keeping the proof valid. The only open point is the absent circuit's internal link, and no concrete attacker action is given.\"},\n{\"cand\":\"P4\",\"drop_ok\":true,\"reason\":\"Condition (4): finalizedHeaderRoot is in the step hash (:154). Changing it breaks the proof, and no attacker action is described.\"},\n{\"cand\":\"P5\",\"drop_ok\":true,\"reason\":\"Condition (4): executionStateRoot is in the step hash (:156). Changing it breaks the proof, and no attacker action is described.\"},\n{\"cand\":\"S6\",\"drop_ok\":true,\"reason\":\"Condition (1): same unbound value at the same primary location as the final warning at LightClient.sol::zkLightClientStep.\"},\n{\"cand\":\"P7\",\"drop_ok\":true,\"reason\":\"Condition (4): the SSZ bytes are public inputs checked by the rotate verifier, so changing them invalidates the proof. The consumer never acts on the SSZ root, and no concrete attacker action is given.\"},\n{\"cand\":\"P8\",\"drop_ok\":true,\"reason\":\"Condition (4): nextPeriod is derived from finalizedSlot, which is bound by the step hash. A different value for an already-set period only sets consistent=false, so there is no concrete attacker action.\"},\n{\"cand\":\"S9\",\"drop_ok\":true,\"reason\":\"Condition (1): same omitted signing domain at the same location as the final warning at zkLightClientStep.\"},\n{\"cand\":\"X10\",\"drop_ok\":true,\"reason\":\"Condition (3), EXCLUSIONS item 13: 'Defense-in-depth combinations ... and conflict-detection logic between proven records.' The consistent flag only fires on a second valid conflicting proof. It is not an older proven record overwriting a head pointer or timer.\"},\n{\"cand\":\"X11\",\"drop_ok\":false,\"reason\":\"Item 8 does not apply to a third party's copied call consuming the message's one-shot status. It is the same unbound value as W0, reported once at the shared _executeMessage.\"}\n],\n\"warnings\":[\n{\"cand\":\"W0\",\"pattern\":\"P3\",\"consumer_file\":\"src/amb/TargetAMB.sol\",\"consumer_function\":\"_executeMessage\",\"effect\":\"Marks messageStatus[messageRoot] as EXECUTION_FAILED after a handler call that failed for any reason, which makes the message permanently unexecutable.\",\"unbound_value\":\"gas forwarded to the recipient call and the resulting call outcome, chosen by the transaction submitter and not fixed by the proven message\",\"explanation\":\"Anyone who sees a proven message (the SentMessage log is public) can submit it first with a gas limit that makes the handler call fail while leaving enough gas for the status write. The status is terminal, so the real sender's message can never be executed and any bridged value or action is lost. Nothing in the message root, proof or source log fixes the gas or the success of the call.\",\"confidence\":\"M\",\"related\":[\"src/amb/TargetAMB.sol::executeMessage\",\"src/amb/TargetAMB.sol::executeMessageFromLog\",\"src/amb/TargetAMB.sol::_checkPreconditions\"]}\n]}\n```"
+}

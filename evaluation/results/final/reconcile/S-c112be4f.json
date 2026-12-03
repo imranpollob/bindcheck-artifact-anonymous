@@ -1,0 +1,145 @@
+[
+  {
+    "pattern": "P2",
+    "consumer_file": "src/verifier/ZkVerifier.sol",
+    "consumer_function": "_verifyInput",
+    "effect": "validation wrapper for mint, repay, liquidate and release",
+    "unbound_value": "source-chain state anchor and finality policy (block hash or height, finalized flag) and the source contract identity behind journal.market",
+    "explanation": "The journal carries only sender, market, accumulators and chain IDs, and the wrapper checks only seal, imageId and sha256(journal). Steel is imported but no commitment is validated, so the contracts cannot tell which source-chain block or finality the accumulators came from. They also cannot tell whether the market field belongs to the real gateway or to a contract at the same address on an allowed chain.",
+    "confidence": "M",
+    "related": [
+      "src/mToken/host/mErc20Host.sol::mintExternal",
+      "src/mToken/extension/mTokenGateway.sol::outHere",
+      "src/mToken/BatchSubmitter.sol::batchProcess",
+      "src/libraries/mTokenProofDecoderLib.sol::decodeJournal"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/mToken/host/mErc20Host.sol",
+    "consumer_function": "mintExternal",
+    "effect": "mint of mTokens against the proven accAmountIn delta",
+    "unbound_value": "source-chain state anchor and finality policy in the journal",
+    "explanation": "The mint is credited from journal accAmountIn with no block, header or finality context compared on-chain. A proof built against a non-final, reorged or otherwise unanchored source state is accepted, and the accumulator then makes the credit permanent. The guest is not in the repo, so I could not confirm what it anchors internally.",
+    "confidence": "M",
+    "related": [
+      "src/verifier/ZkVerifier.sol::_verifyInput",
+      "src/libraries/mTokenProofDecoderLib.sol::decodeJournal"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/mToken/host/mErc20Host.sol",
+    "consumer_function": "repayExternal",
+    "effect": "repay of the sender's debt against the proven accAmountIn delta",
+    "unbound_value": "source-chain state anchor and finality policy in the journal",
+    "explanation": "The repay amount is credited from journal accAmountIn with no anchor or finality context, so the credited deposit may not be final on the source chain.",
+    "confidence": "M",
+    "related": [
+      "src/verifier/ZkVerifier.sol::_verifyInput"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/mToken/host/mErc20Host.sol",
+    "consumer_function": "liquidateExternal",
+    "effect": "liquidation repay and seize funded by the proven accAmountIn delta",
+    "unbound_value": "source-chain state anchor and finality policy in the journal",
+    "explanation": "The liquidation is funded from journal accAmountIn with no anchor or finality context, so the funding deposit may not be final on the source chain.",
+    "confidence": "M",
+    "related": [
+      "src/verifier/ZkVerifier.sol::_verifyInput"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/mToken/extension/mTokenGateway.sol",
+    "consumer_function": "outHere",
+    "effect": "transfer of underlying to the journal sender",
+    "unbound_value": "Linea state anchor and finality policy in the journal",
+    "explanation": "The payout is released against journal accAmountOut with no block, header or finality context. A proof over unanchored or non-final host state releases real tokens on the extension chain, and accAmountOut makes it permanent.",
+    "confidence": "M",
+    "related": [
+      "src/verifier/ZkVerifier.sol::_verifyInput"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/mToken/BatchSubmitter.sol",
+    "consumer_function": "batchProcess",
+    "effect": "forwards verified journals to mint, repay and outHere",
+    "unbound_value": "source-chain state anchor and finality policy in the journal",
+    "explanation": "The batch wrapper verifies the journal hash and forwards each entry with an empty seal, checking no anchor or finality context. All downstream effects inherit the missing anchor.",
+    "confidence": "M",
+    "related": [
+      "src/verifier/ZkVerifier.sol::_verifyInput",
+      "src/mToken/host/mErc20Host.sol::mintExternal"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "src/mToken/host/mErc20Host.sol",
+    "consumer_function": "_mintExternal",
+    "effect": "mint of mTokens (shares) to the journal sender",
+    "unbound_value": "mintTokens (share count) = mintAmount / exchangeRate, computed after verification",
+    "explanation": "The statement and the accumulator bound only the underlying amount. The share count comes from the exchange rate at execution time (mToken.sol:628, 649), with no min-out in the proof or in the arguments. I could not build a profitable attacker transaction, so this is a low-confidence hardening note.",
+    "confidence": "L",
+    "related": [
+      "src/mToken/mToken.sol::__mint"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F6"
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "src/mToken/host/mErc20Host.sol",
+    "consumer_function": "_liquidateExternal",
+    "effect": "seize of collateral tokens to the journal sender",
+    "unbound_value": "seizeTokens, computed after verification from oracle prices, liquidationIncentive and the collateral exchange rate",
+    "explanation": "The statement fixes only the repay amount. The collateral received is oracle-priced at execution with no min-seize in the proof or arguments (Operator.sol:330-349). The liquidator is the journal sender, who also authorizes the caller, and the borrower must be in shortfall, so I could not construct an outsider-profitable path. Low-confidence hardening note.",
+    "confidence": "L",
+    "related": [
+      "src/Operator/Operator.sol::liquidateCalculateSeizeTokens",
+      "src/mToken/mToken.sol::__liquidate"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F7"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/verifier/ZkVerifier.sol",
+    "consumer_function": "_verifyInput",
+    "effect": "mint, repay, liquidate and release are all gated on the journal chainId (allowedChains on the host, LINEA_CHAIN_ID on the gateway)",
+    "unbound_value": "journal chainId (uint32(block.chainid) from getProofData), whose link to the chain whose state the guest actually read is not committed or checked on-chain",
+    "explanation": "The wrapper checks only seal, imageId and sha256(journal), and consumers compare chainId only against an allow-list or a constant. If the guest does not bind chainId to the environment it reads, a prover can supply state from a chain or contract that merely reports an allowed chainId, and the proof stays valid. The guest is not in the repo, so this could not be confirmed.",
+    "confidence": "L",
+    "related": [
+      "src/mToken/host/mErc20Host.sol::mintExternal",
+      "src/mToken/extension/mTokenGateway.sol::outHere",
+      "src/libraries/mTokenProofDecoderLib.sol::decodeJournal"
+    ],
+    "source": "nodrop",
+    "location_role": "primary",
+    "finding_id": "F8"
+  }
+]

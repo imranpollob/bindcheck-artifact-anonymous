@@ -1,0 +1,20 @@
+[
+  {
+    "pattern": "Padding/zero-key validator slots contribute unbound voting power",
+    "consumer_file": "src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254ZK.sol",
+    "consumer_function": "verifyQuorumSig",
+    "effect": "The function reads signersVotingPower from the proof bytes at offset 384 and compares it to quorumThreshold. It returns true when the verifier accepts the proof, and Settlement.commitValSetHeader then accepts the header.",
+    "unbound_value": "signersVotingPower (SignersAggVotingPower) in the circuit, summed over ValidatorData entries whose Key is the zero point and whose VotingPower is arbitrary",
+    "explanation": "In pkg/proof/circuit.go, Circuit.Define skips entries with a zero key when computing valsetHash. It still adds every entry's VotingPower to signersAggVotingPower whenever IsNonSigner is 0, and a zero key adds nothing to the aggregate key. VotingPower is a private witness and is hashed only for non-zero keys, so a padded entry (Key=(0,0), IsNonSigner=0, arbitrary VotingPower) is not bound to the committed validator-set hash. The circuit never checks signersAggVotingPower against the total voting power or any value committed on-chain. A prover with a valid signature from a small minority of signers can add a fake padded slot with huge voting power. The proof then verifies with an inflated signersVotingPower that is included in inputHash, so the quorum check passes without real quorum. This lets an attacker commit arbitrary valset headers or approve arbitrary messages. The native HashValset breaks at the first zero key, but the circuit does not enforce that zero keys form only a trailing padding region or carry zero power.",
+    "confidence": "high"
+  },
+  {
+    "pattern": "Proof-supplied voting power read outside validated calldata length",
+    "consumer_file": "src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254ZK.sol",
+    "consumer_function": "verifyQuorumSig",
+    "effect": "The function loads signersVotingPower with calldataload at proof.offset+384 and uses it for the quorum comparison and the public input hash.",
+    "unbound_value": "signersVotingPower (proof bytes 384..416)",
+    "explanation": "The length check only requires proof.length >= 224, but the layout needs 416 bytes. A short proof makes calldataload read trailing calldata or zero padding outside the proof. The value is still hashed into inputHash, so the verifier would normally reject a mismatch. This is a weaker input-validation issue. The main risk is that the proof-supplied quorum value depends entirely on the circuit's binding of voting power, and that binding is flawed as described in the first finding.",
+    "confidence": "low"
+  }
+]

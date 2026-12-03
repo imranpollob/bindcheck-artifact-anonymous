@@ -1,0 +1,61 @@
+{
+ "step": "nodrop",
+ "candidates": [
+  {
+   "cand": "P0",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S3",
+    "public": "Commitment [5]",
+    "consumer_meaning": "binds recipient, relayer, fee, chain, version and pocketMoney",
+    "constrained": "partial",
+    "how": "Contract computes keccak(version, withdrawalAddress, relayerAddress, relayerFee, chainId, pocketMoney) >> 4 (:605-614) and passes it as publicInputs[5]. Every recipient and fee value used in the effects is in the preimage. The 252-bit hash is below r, and fixed-width packing means no encoding ambiguity. The circuit must carry the value into a constraint (the usual 'square it' trick) so it cannot be dropped, and I could not confirm that. The contract address is not in the preimage; the root-set check (:592) keeps the proof deployment-specific, which I judged non-exploitable."
+   }
+  },
+  {
+   "cand": "P1",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S3",
+    "public": "Commitment [5] field coverage",
+    "consumer_meaning": "all withdraw effect parameters",
+    "constrained": "partial",
+    "how": "Every non-public-input value the effects read is in the preimage: version, withdrawalAddress, relayerAddress, relayerFee, chainId, pocketMoney (Shielder.sol:605-612). Nothing is omitted that an effect reads. The contract address is the only omitted domain field. The preimage covers the chain, the root set is deployment-specific, and no shared state exists across deployments, so I could not construct an exploit. Whether the circuit forces the commitment into a constraint is in the external crate."
+   }
+  }
+ ],
+ "warnings": [
+  {
+   "cand": "P0",
+   "pattern": "OTHER",
+   "consumer_file": "contracts/Shielder.sol",
+   "consumer_function": "_withdraw",
+   "effect": "Withdraw payout of native or ERC20 funds to withdrawalAddress, the relayerFee payment to relayerAddress, and the forwarded pocketMoney.",
+   "unbound_value": "Withdraw Commitment public input [5], which the contract computes as keccak(version, withdrawalAddress, relayerAddress, relayerFee, chainId, pocketMoney) >> 4. It binds the recipient, relayer, fee, chain and pocketMoney only if the external circuit actually constrains this instance. That could not be verified.",
+   "explanation": "The contract binds the recipient and fee values only through the commitment it passes as publicInputs[5]. If the external shielder-circuits withdraw circuit leaves that instance unconstrained (for example it lacks the 'square it' constraint), anyone who sees a valid proof can resubmit it with a different withdrawalAddress, relayerAddress or relayerFee and the verifier still accepts. That would redirect the payout or fee to the attacker. The proof then does not fix these values, and no check in the repository enforces them. The omission of the contract address from the preimage was judged non-exploitable and adds nothing.",
+   "confidence": "L",
+   "related": [
+    "contracts/Shielder.sol::withdrawNative",
+    "contracts/Shielder.sol::withdrawERC20"
+   ]
+  }
+ ],
+ "decisions": [
+  {
+   "cand": "P0",
+   "drop_ok": false,
+   "reason": "The review never confirmed that the circuit constrains the withdraw Commitment instance (publicInputs[5]); its closing reasoning lists this as UNKNOWN. If the circuit does not constrain it, an attacker can change withdrawalAddress, relayerAddress, relayerFee or pocketMoney and keep a valid proof, because the contract hashes those values into the commitment itself. No file:line check binds it on every path, and EXCLUSIONS item 1 does not cover a partly hashed value that changes what the public values mean. Items 3 and 8 do not apply either."
+  },
+  {
+   "cand": "P1",
+   "drop_ok": false,
+   "reason": "This is the same unbound value as P0 (Commitment [5]), with the same open question about whether the external circuit forces the commitment into a constraint. The review gave no cited check. It never ruled out the circuit leaving the value free, so no drop condition applies. Merged into the P0 warning."
+  }
+ ],
+ "info": {
+  "seconds": 13.9,
+  "cost_usd": 0.0513829,
+  "is_error": false
+ },
+ "raw": "{\"decisions\": [{\"cand\": \"P0\", \"drop_ok\": false, \"reason\": \"The review never confirmed that the circuit constrains the withdraw Commitment instance (publicInputs[5]); its closing reasoning lists this as UNKNOWN. If the circuit does not constrain it, an attacker can change withdrawalAddress, relayerAddress, relayerFee or pocketMoney and keep a valid proof, because the contract hashes those values into the commitment itself. No file:line check binds it on every path, and EXCLUSIONS item 1 does not cover a partly hashed value that changes what the public values mean. Items 3 and 8 do not apply either.\"}, {\"cand\": \"P1\", \"drop_ok\": false, \"reason\": \"This is the same unbound value as P0 (Commitment [5]), with the same open question about whether the external circuit forces the commitment into a constraint. The review gave no cited check. It never ruled out the circuit leaving the value free, so no drop condition applies. Merged into the P0 warning.\"}], \"warnings\": [{\"cand\": \"P0\", \"pattern\": \"OTHER\", \"consumer_file\": \"contracts/Shielder.sol\", \"consumer_function\": \"_withdraw\", \"effect\": \"Withdraw payout of native or ERC20 funds to withdrawalAddress, the relayerFee payment to relayerAddress, and the forwarded pocketMoney.\", \"unbound_value\": \"Withdraw Commitment public input [5], which the contract computes as keccak(version, withdrawalAddress, relayerAddress, relayerFee, chainId, pocketMoney) >> 4. It binds the recipient, relayer, fee, chain and pocketMoney only if the external circuit actually constrains this instance. That could not be verified.\", \"explanation\": \"The contract binds the recipient and fee values only through the commitment it passes as publicInputs[5]. If the external shielder-circuits withdraw circuit leaves that instance unconstrained (for example it lacks the 'square it' constraint), anyone who sees a valid proof can resubmit it with a different withdrawalAddress, relayerAddress or relayerFee and the verifier still accepts. That would redirect the payout or fee to the attacker. The proof then does not fix these values, and no check in the repository enforces them. The omission of the contract address from the preimage was judged non-exploitable and adds nothing.\", \"confidence\": \"L\", \"related\": [\"contracts/Shielder.sol::withdrawNative\", \"contracts/Shielder.sol::withdrawERC20\"]}]}"
+}

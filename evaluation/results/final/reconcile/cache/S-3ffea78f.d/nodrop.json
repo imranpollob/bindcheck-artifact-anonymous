@@ -1,0 +1,330 @@
+{
+ "step": "nodrop",
+ "candidates": [
+  {
+   "cand": "W0",
+   "kind": "withdrawn-warning",
+   "warning": {
+    "pattern": "P2",
+    "consumer_file": "contracts/AttestData.sol",
+    "consumer_function": "verifyWithDataAttestation",
+    "effect": "returns verification bool (DataAttestationSingle)",
+    "unbound_value": "proof's KZG commitments (committed polycommit inputs or the model's fixed commitments)",
+    "explanation": "Sibling variant check: DataAttestationMulti calls `checkKzgCommits(encoded)` against COMMITMENT_KZG, but DataAttestationSingle neither inherits SwapProofCommitments nor performs the check. The proof's committed prefix is therefore free for the prover on this variant.",
+    "confidence": "M",
+    "related": [
+     "contracts/AttestData.sol::DataAttestationMulti.verifyWithDataAttestation",
+     "contracts/AttestData.sol::SwapProofCommitments.checkKzgCommits"
+    ]
+   }
+  },
+  {
+   "cand": "W1",
+   "kind": "withdrawn-warning",
+   "warning": {
+    "pattern": "OTHER",
+    "consumer_file": "in-browser-evm-verifier/src/index.ts",
+    "consumer_function": "localEVMVerify",
+    "effect": "returns `true` (accepted) to the integrating application",
+    "unbound_value": "the verifier's boolean result in the reusable (separate-vk) mode",
+    "explanation": "When `bytecode_vk` is supplied, localEVMVerify runs verify(vm, verifierAddress, accountAddress, proof, output) but ignores its decoded bool and returns `true` (index.ts:132-133). The non-vk path returns `result`. An invalid proof against a verifier that signals failure by returning false is accepted by the SDK, while the same proof fails in the other mode.",
+    "confidence": "M",
+    "related": [
+     "in-browser-evm-verifier/src/index.ts::verify"
+    ]
+   }
+  },
+  {
+   "cand": "L2",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "DataAttestationSingle.verifyWithDataAttestation",
+    "effect": "returns verification bool (integrator acts on it)",
+    "value": "verifier address",
+    "source": "caller argument",
+    "verdict": "UNBOUND",
+    "why": "only checked for code.length>0; no pinned verifier/vkey, so a contract returning true is accepted"
+   }
+  },
+  {
+   "cand": "L3",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "DataAttestationSingle.verifyWithDataAttestation",
+    "effect": "returns verification bool",
+    "value": "instances (parsed from encoded calldata)",
+    "source": "caller calldata",
+    "verdict": "UNBOUND",
+    "why": "attestData compares them with on-chain data only under a prover-chosen alignment window (AttestData.sol:373-388); see warning"
+   }
+  },
+  {
+   "cand": "L4",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "DataAttestationSingle.attestData",
+    "effect": "attestation of on-chain data vs instances",
+    "value": "x[1..] tail and x[0] position",
+    "source": "caller-built instances window",
+    "verdict": "UNBOUND",
+    "why": "Confirmed by the concrete transaction in attack A (AttestData.sol:373-388). Exclusions 1-13 do not apply because the on-chain data is the statement's context and the proof does not fix it."
+   }
+  },
+  {
+   "cand": "L5",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "DataAttestationSingle.verifyWithDataAttestation",
+    "effect": "returns verification bool",
+    "value": "proof KZG commitments (polycommit inputs)",
+    "source": "proof bytes",
+    "verdict": "UNBOUND",
+    "why": "the Single variant never inherits or calls checkKzgCommits, unlike Multi"
+   }
+  },
+  {
+   "cand": "L6",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "LoadInstances.getInstancesCalldata",
+    "effect": "parse instances from `encoded`, which is forwarded unchanged to verifier.staticcall",
+    "value": "instances array that attestData compares vs the one the verifier uses",
+    "source": "selector detection `eq(funcSig, 0xaf83a18d)` at AttestData.sol:67 (and :124 in checkKzgCommits)",
+    "verdict": "UNBOUND",
+    "why": "`funcSig` is the raw 32-byte `calldataload` word (selector in the high bytes plus 28 following bytes), compared with the right-aligned literal 0xaf83a18d, so eq is never true. For `verifyProof(address,bytes,uint256[])` the verifier decodes instances from head word 2, but the contract reads head word 1 (the proof offset). It then treats the proof's length word as the array length and the proof's first words as the instances."
+   }
+  },
+  {
+   "cand": "L7",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E2",
+    "fn": "DataAttestationMulti.verifyWithDataAttestation",
+    "effect": "returns bool",
+    "value": "verifier address",
+    "source": "caller argument",
+    "verdict": "UNBOUND",
+    "why": "A stub verifier returning true, with an instance vector equal to current chain data and a copied KZG prefix, satisfies every check in the function (AttestData.sol:680-690). Warning kept at M because an integrator can pin the verifier on its side."
+   }
+  },
+  {
+   "cand": "L8",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E2",
+    "fn": "LoadInstances.getInstancesCalldata",
+    "effect": "same parse for Multi",
+    "value": "attested array vs verified array",
+    "source": "same selector bug",
+    "verdict": "UNBOUND",
+    "why": "Crafted encoding: selector 0xaf83a18d, w0=vk address, w1=P (proof offset), w2=Q (instances offset), where the verifier takes the proof at P and the instances at Q. The contract attests proof-transcript words read from [P+36+32*(instanceOffset+counter)]. Equality at AttestData.sol:662-665 rejects the attacker variant while that index falls inside the proof, because the words are transcript bytes the attacker cannot choose. It does not reject when instanceOffset+counter (instanceOffset is a uint8, up to 255) lands past the proof end, where the attacker controls calldata padding."
+   }
+  },
+  {
+   "cand": "L9",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X-domain",
+    "fn": "DataAttestation*.verifyWithDataAttestation",
+    "effect": "returns bool",
+    "value": "chain ID / verifying contract address",
+    "source": "absent from the instance vector",
+    "verdict": "UNBOUND",
+    "why": "S1's statement contains neither value. The contract's only external freshness input is the live on-chain read at call time (AttestData.sol:365 and 651). With no state effect, no cross-deployment replay effect exists in-repo; not reported."
+   }
+  },
+  {
+   "cand": "L10",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X-sibling",
+    "fn": "DataAttestationSingle vs DataAttestationMulti",
+    "effect": "verification bool",
+    "value": "checks present in Multi but lacking in Single",
+    "source": "side-by-side",
+    "verdict": "UNBOUND",
+    "why": "Single lacks (1) checkKzgCommits, (2) a strict per-element comparison, because its `_offset` search can skip all comparisons and truncate the tail (already warned), and (3) the counter == INPUT+OUTPUT calls consistency check. Both share the same unpinned `verifier`. Already warned under the distinct values for (1) and (2). For (3), an INPUT_LEN/OUTPUT_LEN length check is only `instances.length >= 0` at AttestData.sol:359-362; that is covered by the `_offset` warning."
+   }
+  },
+  {
+   "cand": "L11",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X-sdk-evm",
+    "fn": "localEVMVerify",
+    "effect": "returns accept/reject to the integrating app",
+    "value": "verifier result bool in the vk-bytecode (reusable verifier) mode",
+    "source": "in-browser-evm-verifier/src/index.ts:127-134",
+    "verdict": "UNBOUND",
+    "why": "The return value of verify() is dropped and `true` is returned. A verifier that returns false instead of reverting is reported as accepted."
+   }
+  },
+  {
+   "cand": "P12",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "polycommit visibility (inputs/params/outputs)",
+    "consumer_meaning": "the commitment to the private data is fixed",
+    "constrained": "partial",
+    "how": "PolyCommitChip.layout (src/circuit/modules/polycommit.rs:121-147) exposes no instance (instance_increment 0). The commitment is only an unblinded advice-column commitment inside the proof bytes. Binding therefore depends on the consumer comparing the proof prefix with a trusted commitment: checkKzgCommits in DataAttestationMulti, absent in DataAttestationSingle (warned in pass 1)."
+   }
+  },
+  {
+   "cand": "S13",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "chain/contract/domain/config",
+    "consumer_meaning": "proof is tied to one deployment",
+    "constrained": "no",
+    "how": "No chain ID, contract address or caller is in the instance vector; the statement is a pure model evaluation. Replay is harmless in-repo because the contract is a view returning a bool and has no effect."
+   }
+  },
+  {
+   "cand": "P14",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "poseidon tree hash (poseidon.rs:308-351)",
+    "consumer_meaning": "the hash fixes the tensor",
+    "constrained": "partial",
+    "how": "Covered fields: every element of the tensor, in order. Omitted: the length and trailing-zero count, because chunks are padded with the constant zero_val (poseidon.rs:316-320) and no length tag exists. The tensor shape is a circuit constant, so no prover-chosen reader of the omitted field exists. No warning."
+   }
+  },
+  {
+   "cand": "P15",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "COMMITMENT_KZG prefix check (AttestData.sol:99, 133-162)",
+    "consumer_meaning": "the proof's polycommit advice commitments are the expected ones",
+    "constrained": "partial",
+    "how": "Covered: the first ceil(len/32) words of the proof bytes. Omitted: the rest of the proof, which the verifier checks separately. It is applied only in DataAttestationMulti. fix_da_multi_sol (src/eth.rs:1311-1322) removes the check when the commitment bytes are empty. DataAttestationSingle has no such check (pass 1 warning)."
+   }
+  }
+ ],
+ "warnings": [
+  {
+   "cand": "P12",
+   "pattern": "P2",
+   "consumer_file": "src/circuit/modules/polycommit.rs",
+   "consumer_function": "HashCircuit",
+   "effect": "the commitment to the private data is exposed only inside the proof bytes. The returned verification bool is acted on by integrators.",
+   "unbound_value": "the polycommit advice-column commitment to the private data (no instance exposed, instance_increment 0)",
+   "explanation": "PolyCommitChip.layout exposes no public instance, and the commitment is an unblinded advice commitment inside the proof bytes. A prover can therefore supply a proof with any committed data unless the consumer compares the proof prefix to a trusted commitment. DataAttestationMulti does so via checkKzgCommits, but DataAttestationSingle has no such check, and fix_da_multi_sol removes it when the commitment bytes are empty. The statement then does not fix which private data the verified output corresponds to.",
+   "confidence": "M",
+   "related": [
+    "contracts/AttestData.sol::DataAttestationMulti.verifyWithDataAttestation",
+    "contracts/AttestData.sol::SwapProofCommitments.checkKzgCommits",
+    "contracts/AttestData.sol::DataAttestationSingle.verifyWithDataAttestation"
+   ]
+  },
+  {
+   "cand": "P14",
+   "pattern": "OTHER",
+   "consumer_file": "src/circuit/modules/poseidon.rs",
+   "consumer_function": "HashCircuit",
+   "effect": "the Poseidon digest is used as a public commitment that fixes the tensor for the consumer",
+   "unbound_value": "tensor length and trailing-zero count (not covered by the tree hash, chunks padded with constant zero_val at poseidon.rs:316-320)",
+   "explanation": "The tree hash covers every element in order but contains no length tag, so a tensor and the same tensor extended with trailing zeros hash identically. A prover using a different circuit or shape that pads to the same chunks can produce the same digest, so the digest does not uniquely fix the tensor. This is exploitable when the verifier or vkey is not pinned, which is the case for the unpinned verifier address already reported.",
+   "confidence": "L",
+   "related": [
+    "src/graph/mod.rs::GraphCircuit"
+   ]
+  }
+ ],
+ "decisions": [
+  {
+   "cand": "W0",
+   "drop_ok": true,
+   "reason": "Final warning P2 at contracts/AttestData.sol::verifyWithDataAttestation (DataAttestationSingle) reports the same unbound value (KZG commitments) at the same location."
+  },
+  {
+   "cand": "W1",
+   "drop_ok": true,
+   "reason": "EXCLUSIONS item 2: 'Off-chain clients, watchers, provers, indexers and block producers that skip checks, but cannot make the on-chain verifier accept a wrong statement.' localEVMVerify is an in-browser SDK, and no on-chain verifier or contract effect in the repository is affected."
+  },
+  {
+   "cand": "L2",
+   "drop_ok": true,
+   "reason": "Final P4 warning at verifyWithDataAttestation (DataAttestationSingle) reports the unpinned verifier address at the same file and function."
+  },
+  {
+   "cand": "L3",
+   "drop_ok": true,
+   "reason": "Final P1 warning at verifyWithDataAttestation reports the same instances-versus-on-chain alignment window, at the same location."
+  },
+  {
+   "cand": "L4",
+   "drop_ok": true,
+   "reason": "Final P1 warning at contracts/AttestData.sol::attestData reports exactly x[0] position and tail."
+  },
+  {
+   "cand": "L5",
+   "drop_ok": true,
+   "reason": "Final P2 warning at verifyWithDataAttestation (Single) reports the missing checkKzgCommits at the same location."
+  },
+  {
+   "cand": "L6",
+   "drop_ok": true,
+   "reason": "Final P5 warning at contracts/AttestData.sol::getInstancesCalldata reports the same selector-compare bug and the same attested-versus-verified array mismatch."
+  },
+  {
+   "cand": "L7",
+   "drop_ok": true,
+   "reason": "The unpinned verifier address is reported by the final P4 warning at contracts/AttestData.sol::verifyWithDataAttestation. The Multi variant is in the closing BINDCHECK_FINAL list at the same file and function."
+  },
+  {
+   "cand": "L8",
+   "drop_ok": true,
+   "reason": "The final P5 warning at getInstancesCalldata explicitly covers DataAttestationMulti, including the decoy words past the proof end."
+  },
+  {
+   "cand": "L9",
+   "drop_ok": true,
+   "reason": "Item 4: no concrete attacker action. The function is a view that returns a bool, and the live on-chain read at call time is the only freshness input. Replaying the proof elsewhere yields only what the proof states, and the verifier-pinning issue is already reported."
+  },
+  {
+   "cand": "L10",
+   "drop_ok": true,
+   "reason": "Each difference is already warned: the missing KZG check by the P2 warning, the offset search and tail by the P1 warnings, and the length consistency by the _offset warning at attestData."
+  },
+  {
+   "cand": "L11",
+   "drop_ok": true,
+   "reason": "Same as W1. EXCLUSIONS item 2 applies, because the in-browser SDK is an off-chain client that cannot make an on-chain verifier accept a wrong statement."
+  },
+  {
+   "cand": "P12",
+   "drop_ok": false,
+   "reason": "The polycommit commitment is not exposed as an instance, so binding depends entirely on a consumer-side prefix check. The existing P2 warning is located at the contract, not at the circuit template that leaves the commitment unbound, and the check is absent in Single and removable in Multi."
+  },
+  {
+   "cand": "S13",
+   "drop_ok": true,
+   "reason": "Item 4: no concrete attacker action. The statement is a pure model evaluation, and the consumer is a view returning a bool with no state effect, so replay gains nothing beyond what the proof already states."
+  },
+  {
+   "cand": "P14",
+   "drop_ok": false,
+   "reason": "The Poseidon tree hash omits the length and trailing-zero count because it pads with a constant zero. A field omitted from a digest that the circuit still reads, even as a constant shape, is not a valid drop. A tensor and its zero-extended version hash equal, so the digest does not fix the tensor's length."
+  },
+  {
+   "cand": "P15",
+   "drop_ok": true,
+   "reason": "The omitted remainder of the proof is checked separately by the verifier, so it is not an unbound value. The check being absent in Single is already reported by the final P2 warning at verifyWithDataAttestation. The empty-commitment removal in fix_da_multi_sol is a generation-time choice with no attacker action."
+  }
+ ],
+ "info": {
+  "seconds": 63.2,
+  "cost_usd": 0.1326649,
+  "is_error": false
+ },
+ "raw": "{\"decisions\":[{\"cand\":\"W0\",\"drop_ok\":true,\"reason\":\"Final warning P2 at contracts/AttestData.sol::verifyWithDataAttestation (DataAttestationSingle) reports the same unbound value (KZG commitments) at the same location.\"},{\"cand\":\"W1\",\"drop_ok\":true,\"reason\":\"EXCLUSIONS item 2: 'Off-chain clients, watchers, provers, indexers and block producers that skip checks, but cannot make the on-chain verifier accept a wrong statement.' localEVMVerify is an in-browser SDK, and no on-chain verifier or contract effect in the repository is affected.\"},{\"cand\":\"L2\",\"drop_ok\":true,\"reason\":\"Final P4 warning at verifyWithDataAttestation (DataAttestationSingle) reports the unpinned verifier address at the same file and function.\"},{\"cand\":\"L3\",\"drop_ok\":true,\"reason\":\"Final P1 warning at verifyWithDataAttestation reports the same instances-versus-on-chain alignment window, at the same location.\"},{\"cand\":\"L4\",\"drop_ok\":true,\"reason\":\"Final P1 warning at contracts/AttestData.sol::attestData reports exactly x[0] position and tail.\"},{\"cand\":\"L5\",\"drop_ok\":true,\"reason\":\"Final P2 warning at verifyWithDataAttestation (Single) reports the missing checkKzgCommits at the same location.\"},{\"cand\":\"L6\",\"drop_ok\":true,\"reason\":\"Final P5 warning at contracts/AttestData.sol::getInstancesCalldata reports the same selector-compare bug and the same attested-versus-verified array mismatch.\"},{\"cand\":\"L7\",\"drop_ok\":true,\"reason\":\"The unpinned verifier address is reported by the final P4 warning at contracts/AttestData.sol::verifyWithDataAttestation. The Multi variant is in the closing BINDCHECK_FINAL list at the same file and function.\"},{\"cand\":\"L8\",\"drop_ok\":true,\"reason\":\"The final P5 warning at getInstancesCalldata explicitly covers DataAttestationMulti, including the decoy words past the proof end.\"},{\"cand\":\"L9\",\"drop_ok\":true,\"reason\":\"Item 4: no concrete attacker action. The function is a view that returns a bool, and the live on-chain read at call time is the only freshness input. Replaying the proof elsewhere yields only what the proof states, and the verifier-pinning issue is already reported.\"},{\"cand\":\"L10\",\"drop_ok\":true,\"reason\":\"Each difference is already warned: the missing KZG check by the P2 warning, the offset search and tail by the P1 warnings, and the length consistency by the _offset warning at attestData.\"},{\"cand\":\"L11\",\"drop_ok\":true,\"reason\":\"Same as W1. EXCLUSIONS item 2 applies, because the in-browser SDK is an off-chain client that cannot make an on-chain verifier accept a wrong statement.\"},{\"cand\":\"P12\",\"drop_ok\":false,\"reason\":\"The polycommit commitment is not exposed as an instance, so binding depends entirely on a consumer-side prefix check. The existing P2 warning is located at the contract, not at the circuit template that leaves the commitment unbound, and the check is absent in Single and removable in Multi.\"},{\"cand\":\"S13\",\"drop_ok\":true,\"reason\":\"Item 4: no concrete attacker action. The statement is a pure model evaluation, and the consumer is a view returning a bool with no state effect, so replay gains nothing beyond what the proof already states.\"},{\"cand\":\"P14\",\"drop_ok\":false,\"reason\":\"The Poseidon tree hash omits the length and trailing-zero count because it pads with a constant zero. A field omitted from a digest that the circuit still reads, even as a constant shape, is not a valid drop. A tensor and its zero-extended version hash equal, so the digest does not fix the tensor's length.\"},{\"cand\":\"P15\",\"drop_ok\":true,\"reason\":\"The omitted remainder of the proof is checked separately by the verifier, so it is not an unbound value. The check being absent in Single is already reported by the final P2 warning at verifyWithDataAttestation. The empty-commitment removal in fix_da_multi_sol is a generation-time choice with no attacker action.\"}],\"warnings\":[{\"cand\":\"P12\",\"pattern\":\"P2\",\"consumer_file\":\"src/circuit/modules/polycommit.rs\",\"consumer_function\":\"HashCircuit\",\"effect\":\"the commitment to the private data is exposed only inside the proof bytes. The returned verification bool is acted on by integrators.\",\"unbound_value\":\"the polycommit advice-column commitment to the private data (no instance exposed, instance_increment 0)\",\"explanation\":\"PolyCommitChip.layout exposes no public instance, and the commitment is an unblinded advice commitment inside the proof bytes. A prover can therefore supply a proof with any committed data unless the consumer compares the proof prefix to a trusted commitment. DataAttestationMulti does so via checkKzgCommits, but DataAttestationSingle has no such check, and fix_da_multi_sol removes it when the commitment bytes are empty. The statement then does not fix which private data the verified output corresponds to.\",\"confidence\":\"M\",\"related\":[\"contracts/AttestData.sol::DataAttestationMulti.verifyWithDataAttestation\",\"contracts/AttestData.sol::SwapProofCommitments.checkKzgCommits\",\"contracts/AttestData.sol::DataAttestationSingle.verifyWithDataAttestation\"]},{\"cand\":\"P14\",\"pattern\":\"OTHER\",\"consumer_file\":\"src/circuit/modules/poseidon.rs\",\"consumer_function\":\"HashCircuit\",\"effect\":\"the Poseidon digest is used as a public commitment that fixes the tensor for the consumer\",\"unbound_value\":\"tensor length and trailing-zero count (not covered by the tree hash, chunks padded with constant zero_val at poseidon.rs:316-320)\",\"explanation\":\"The tree hash covers every element in order but contains no length tag, so a tensor and the same tensor extended with trailing zeros hash identically. A prover using a different circuit or shape that pads to the same chunks can produce the same digest, so the digest does not uniquely fix the tensor. This is exploitable when the verifier or vkey is not pinned, which is the case for the unpinned verifier address already reported.\",\"confidence\":\"L\",\"related\":[\"src/graph/mod.rs::GraphCircuit\"]}]}"
+}

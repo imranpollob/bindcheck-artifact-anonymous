@@ -1,0 +1,204 @@
+[
+  {
+    "pattern": "P2",
+    "consumer_file": "canoe/sp1-cc/client/src/main.rs",
+    "consumer_function": "main",
+    "effect": "Journal committed and later accepted by CanoeSp1CCVerifier, which records each cert's validity and drives derivation.",
+    "unbound_value": "chain config / genesis (hardfork schedule) used to execute the cert-verifier call",
+    "explanation": "ClientExecutor::eth takes the EVM spec from the genesis in the prover-supplied EvmSketchInput. The guest asserts only that the chain id matches (main.rs:41) and discards chainConfigHash. A prover can run the cert-verifier call under a custom fork schedule with the real chain id and head block and commit a matching journal. The consumer rebuilds the same journal from its witness, so the proof verifies and can record a different output than the real chain gives. The Steel guest derives its spec from the committed chain id instead.",
+    "confidence": "M",
+    "related": [
+      "canoe/sp1-cc/verifier/src/lib.rs::validate_cert_receipt",
+      "canoe/verifier/src/verifier.rs::to_journals_bytes",
+      "canoe/bindings/src/lib.rs::Journal",
+      "crates/zkvm-verification/src/lib.rs::eigenda_witness_to_preloaded_provider"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "canoe/sp1-cc/verifier/src/lib.rs",
+    "consumer_function": "validate_cert_receipt",
+    "effect": "Accepts the SP1-CC proof (verify_sp1_proof with V_KEY and sha256 of the rebuilt journals). The result sets validity_entries, which the derivation pipeline acts on.",
+    "unbound_value": "chain config / genesis (fork schedule) under which the cert-verifier view call was executed",
+    "explanation": "The consumer's expected public values (to_journals_bytes) contain only address, cert, head hash, output and chain id. The guest's chainConfigHash is never exposed, so this validator cannot compare it to a trusted value. A prover can run the cert-verifier call under a custom genesis with the same chain id and still pass V_KEY and journal equality.",
+    "confidence": "M",
+    "related": [
+      "canoe/sp1-cc/client/src/main.rs::main",
+      "canoe/verifier/src/verifier.rs::to_journals_bytes",
+      "canoe/bindings/src/lib.rs::Journal",
+      "crates/zkvm-verification/src/lib.rs::eigenda_witness_to_preloaded_provider"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P4",
+    "consumer_file": "canoe/sp1-cc/verifier/src/lib.rs",
+    "consumer_function": "validate_cert_receipt",
+    "effect": "Returns Ok so that PreloadedEigenDAPreimageProvider trusts claimed_validity for every cert and derivation proceeds on them.",
+    "unbound_value": "claimed_validity and the whole journal (no proof is verified) in builds where target_os is not zkvm",
+    "explanation": "The non-zkVM branch only logs a warning and returns Ok(()). Any integrator that runs the SP1-CC verifier outside a zkVM (native re-execution, challenger, host) accepts host-supplied validity bools with no proof. The Steel verifier's native branch does verify the receipt and compare the journal.",
+    "confidence": "M",
+    "related": [
+      "canoe/steel/verifier/src/lib.rs::validate_cert_receipt",
+      "crates/proof/src/preloaded_eigenda_provider.rs::from_witness"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F2"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "crates/proof/src/preloaded_eigenda_provider.rs",
+    "consumer_function": "from_witness",
+    "effect": "Calls validate_cert_receipt with witness.validities and stores claimed_validity as trusted validity_entries.",
+    "unbound_value": "CertValidity.verifier_address (the contract whose result is proven)",
+    "explanation": "from_witness is a pub entry and takes verifier_address from the witness. A prover can set it to a contract it controls that returns true for any cert, prove that call, and the rebuilt journal still matches. Only the separate wrapper eigenda_witness_to_preloaded_provider pins the address from the fetcher table.",
+    "confidence": "M",
+    "related": [
+      "crates/zkvm-verification/src/lib.rs::eigenda_witness_to_preloaded_provider",
+      "canoe/verifier/src/verifier.rs::to_journals_bytes",
+      "canoe/verifier-address-fetcher/src/lib.rs::fetch_address"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F3"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "crates/proof/src/preloaded_eigenda_provider.rs",
+    "consumer_function": "from_witness",
+    "effect": "Same trust of validities after the proof check.",
+    "unbound_value": "CertValidity.l1_head_block_hash (the anchor block of the view call)",
+    "explanation": "The head hash used to rebuild the journal comes from the witness, not from boot_info. A prover can prove validity against any block, such as an old state where a cert looked valid. Only the wrapper overwrites it from boot_info.l1_head.",
+    "confidence": "M",
+    "related": [
+      "crates/zkvm-verification/src/lib.rs::eigenda_witness_to_preloaded_provider",
+      "canoe/verifier/src/verifier.rs::to_journals_bytes"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F4"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "crates/proof/src/preloaded_eigenda_provider.rs",
+    "consumer_function": "from_witness",
+    "effect": "Same trust of validities after the proof check.",
+    "unbound_value": "CertValidity.l1_chain_id",
+    "explanation": "The chain id (which selects the EVM spec and the chain) is taken from the witness here. Only the wrapper overwrites it from the rollup config. A prover could prove validity on another chain with the same address and head layout.",
+    "confidence": "M",
+    "related": [
+      "crates/zkvm-verification/src/lib.rs::eigenda_witness_to_preloaded_provider",
+      "canoe/verifier/src/verifier.rs::to_journals_bytes"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F5"
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "crates/proof/src/preloaded_eigenda_provider.rs",
+    "consumer_function": "batch_verify",
+    "effect": "Decides whether the host's encoded payload matches the cert's KZG commitment, so the payload is added to encoded_payload_entries and fed to derivation.",
+    "unbound_value": "cert G1 commitment x, y as raw U256 versus the value mod Fq that is actually checked",
+    "explanation": "The canoe proof binds the raw U256 commitment, but from_be_bytes_mod_order reduces it before the KZG check, so x and x+p are the same commitment for this check. No range check rejects x >= p. A cert with a non-canonical commitment that the verifier contract accepts would be tied to the same payload as the canonical one.",
+    "confidence": "L",
+    "related": [
+      "crates/proof/src/preloaded_eigenda_provider.rs::from_witness",
+      "crates/eigenda-cert/src/altda_commitment.rs::get_kzg_commitment"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F6"
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "crates/proof/src/preloaded_eigenda_provider.rs",
+    "consumer_function": "from_witness",
+    "effect": "Builds encoded_payload_entries from batch_verify's accept decision.",
+    "unbound_value": "cert G1 commitment equality (raw proven value versus reduced value compared by KZG)",
+    "explanation": "from_witness feeds cert.get_kzg_commitment() straight into the lossy comparison and adds no range check on x and y. The proven cert and the KZG-verified commitment are therefore equal only modulo Fq.",
+    "confidence": "L",
+    "related": [
+      "crates/proof/src/preloaded_eigenda_provider.rs::batch_verify"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F6"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "crates/proof/src/preloaded_eigenda_provider.rs",
+    "consumer_function": "from_witness",
+    "effect": "Adds the host-supplied encoded payload to encoded_payload_entries, which derivation decodes into rollup data.",
+    "unbound_value": "encoded payload length / KZG domain size (the cert's committed commitment.length)",
+    "explanation": "The canoe proof validates the cert including its length field, but from_witness only runs a KZG batch check on whatever power-of-two-length payload the witness supplies. It never compares len_symbols() with the cert's length, unlike the oracle path, which reads exactly length elements. A crafted low-degree blob can give the same commitment at a smaller domain, so the zk path can decode a different payload than the oracle path for the same valid cert.",
+    "confidence": "L",
+    "related": [
+      "crates/proof/src/eigenda_provider.rs::get_encoded_payload",
+      "crates/eigenda/src/eigenda_data.rs::len_symbols",
+      "crates/eigenda-cert/src/altda_commitment.rs::get_num_field_element",
+      "bin/host/src/handler.rs::store_encoded_payload"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F8"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "crates/zkvm-verification/src/lib.rs",
+    "consumer_function": "eigenda_witness_to_preloaded_provider",
+    "effect": "Calls validate_cert_receipt with witness.validities and stores claimed_validity as trusted validity_entries.",
+    "unbound_value": "CertValidity.verifier_address (the contract whose result is proven)",
+    "explanation": "from_witness is a pub entry and takes verifier_address from the witness. A prover can set it to a contract it controls that returns true for any cert, prove that call, and the rebuilt journal still matches. Only the separate wrapper eigenda_witness_to_preloaded_provider pins the address from the fetcher table.",
+    "confidence": "M",
+    "related": [
+      "crates/proof/src/preloaded_eigenda_provider.rs::from_witness",
+      "canoe/verifier/src/verifier.rs::to_journals_bytes",
+      "canoe/verifier-address-fetcher/src/lib.rs::fetch_address"
+    ],
+    "source": "multiloc",
+    "location_role": "check-site",
+    "finding_id": "F3",
+    "parent_source": "ledger"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "crates/zkvm-verification/src/lib.rs",
+    "consumer_function": "eigenda_witness_to_preloaded_provider",
+    "effect": "Same trust of validities after the proof check.",
+    "unbound_value": "CertValidity.l1_head_block_hash (the anchor block of the view call)",
+    "explanation": "The head hash used to rebuild the journal comes from the witness, not from boot_info. A prover can prove validity against any block, such as an old state where a cert looked valid. Only the wrapper overwrites it from boot_info.l1_head.",
+    "confidence": "M",
+    "related": [
+      "crates/proof/src/preloaded_eigenda_provider.rs::from_witness",
+      "canoe/verifier/src/verifier.rs::to_journals_bytes"
+    ],
+    "source": "multiloc",
+    "location_role": "check-site",
+    "finding_id": "F4",
+    "parent_source": "ledger"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "crates/zkvm-verification/src/lib.rs",
+    "consumer_function": "eigenda_witness_to_preloaded_provider",
+    "effect": "Same trust of validities after the proof check.",
+    "unbound_value": "CertValidity.l1_chain_id",
+    "explanation": "The chain id (which selects the EVM spec and the chain) is taken from the witness here. Only the wrapper overwrites it from the rollup config. A prover could prove validity on another chain with the same address and head layout.",
+    "confidence": "M",
+    "related": [
+      "crates/proof/src/preloaded_eigenda_provider.rs::from_witness",
+      "canoe/verifier/src/verifier.rs::to_journals_bytes"
+    ],
+    "source": "multiloc",
+    "location_role": "check-site",
+    "finding_id": "F5",
+    "parent_source": "ledger"
+  }
+]

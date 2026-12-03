@@ -1,0 +1,154 @@
+{
+ "step": "nodrop",
+ "candidates": [
+  {
+   "cand": "L0",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E3",
+    "fn": "Shielder.newAccountERC20",
+    "effect": "transferFrom",
+    "value": "payer (msg.sender)",
+    "source": "msg.sender",
+    "verdict": "UNBOUND",
+    "why": "no public input names the payer; anyone can copy the proof and pay, consuming the owner's prenullifier"
+   }
+  },
+  {
+   "cand": "L1",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E3",
+    "fn": "_newAccount",
+    "effect": "context",
+    "value": "chain / contract address",
+    "source": "none",
+    "verdict": "UNBOUND",
+    "why": "S1 public inputs carry no chain ID, contract address or root; the same proof verifies on any Shielder deployment with the same AR key and verifier"
+   }
+  },
+  {
+   "cand": "L2",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E4",
+    "fn": "Shielder.depositERC20",
+    "effect": "transferFrom",
+    "value": "payer (msg.sender)",
+    "source": "msg.sender",
+    "verdict": "UNBOUND",
+    "why": "S2 public inputs have no payer; copying an observed proof consumes the owner's oldNullifierHash"
+   }
+  },
+  {
+   "cand": "L3",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E4",
+    "fn": "Shielder.depositERC20",
+    "effect": "transferFrom",
+    "value": "amount actually received",
+    "source": "external ERC20 behaviour",
+    "verdict": "UNBOUND",
+    "why": "the proven amount is credited, but the pulled amount is never measured (no balance delta, Shielder.sol:386). A fee-on-transfer token credits more than it receives. I am not warning: the attacker loses on every round trip, and the issue is token compatibility, not a free value in the statement. Same for newAccountERC20 (:244)"
+   }
+  },
+  {
+   "cand": "L4",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E5",
+    "fn": "Shielder.newAccountNative",
+    "effect": "native deposit",
+    "value": "payer (msg.sender)",
+    "source": "msg.sender",
+    "verdict": "UNBOUND",
+    "why": "same as E3"
+   }
+  },
+  {
+   "cand": "L5",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E6",
+    "fn": "Shielder.depositNative",
+    "effect": "native deposit",
+    "value": "payer (msg.sender)",
+    "source": "msg.sender",
+    "verdict": "UNBOUND",
+    "why": "same as E4"
+   }
+  },
+  {
+   "cand": "S6",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "(absent) chain ID / verifying contract / Merkle root / msg.sender",
+    "consumer_meaning": "context the consumer relies on for one deployment and one funder",
+    "constrained": "no",
+    "how": "the 12-element instance vector has no such slot, so these are not in the statement. See the Pass 1 warnings on _newAccount (domain) and the new-account entry points (payer)"
+   }
+  },
+  {
+   "cand": "S7",
+   "kind": "statement-row",
+   "row": {
+    "id": "S2",
+    "public": "(absent) payer / msg.sender, chain ID, contract address",
+    "consumer_meaning": "funder of the deposit",
+    "constrained": "no",
+    "how": "there is no instance slot for the payer (7 inputs only). See the Pass 1 warnings on the deposit entry points. Chain and contract are tied only indirectly through the per-deployment root"
+   }
+  }
+ ],
+ "warnings": [],
+ "decisions": [
+  {
+   "cand": "L0",
+   "drop_ok": true,
+   "reason": "A final P1 warning already reports the payer (msg.sender) as unbound at contracts/Shielder.sol::newAccountERC20."
+  },
+  {
+   "cand": "L1",
+   "drop_ok": true,
+   "reason": "A final P2 warning already reports chain ID / contract address as unbound at contracts/Shielder.sol::_newAccount, the same file and function."
+  },
+  {
+   "cand": "L2",
+   "drop_ok": true,
+   "reason": "A final P1 warning already reports the payer (msg.sender) as unbound at contracts/Shielder.sol::depositERC20."
+  },
+  {
+   "cand": "L3",
+   "drop_ok": true,
+   "reason": "A final OTHER warning already reports the amount actually received as unbound at contracts/Shielder.sol::depositERC20, with the matching newAccountERC20 warning. The ledger row's own 'I am not warning' note is superseded by those final warnings."
+  },
+  {
+   "cand": "L4",
+   "drop_ok": true,
+   "reason": "A final P1 warning already reports the payer (msg.sender) as unbound at contracts/Shielder.sol::newAccountNative."
+  },
+  {
+   "cand": "L5",
+   "drop_ok": true,
+   "reason": "A final P1 warning already reports the payer (msg.sender) as unbound at contracts/Shielder.sol::depositNative."
+  },
+  {
+   "cand": "S6",
+   "drop_ok": true,
+   "reason": "The row's absent values are the payer and the chain/contract domain of the new-account statement. Both are already reported at the consumer functions in contracts/Shielder.sol: P1 at newAccountNative and newAccountERC20, P2 at _newAccount, newAccountNative and newAccountERC20. The Merkle root is not needed for a fresh note, so it adds no new unbound value."
+  },
+  {
+   "cand": "S7",
+   "drop_ok": true,
+   "reason": "The payer is already reported by final P1 warnings at contracts/Shielder.sol::depositERC20 and depositNative. Chain and contract are bound indirectly because the deposit statement carries the per-deployment Merkle root, so there is no separate unbound value."
+  }
+ ],
+ "info": {
+  "seconds": 13.0,
+  "cost_usd": 0.06298290000000001,
+  "is_error": false
+ },
+ "raw": "{\"decisions\": [{\"cand\": \"L0\", \"drop_ok\": true, \"reason\": \"A final P1 warning already reports the payer (msg.sender) as unbound at contracts/Shielder.sol::newAccountERC20.\"}, {\"cand\": \"L1\", \"drop_ok\": true, \"reason\": \"A final P2 warning already reports chain ID / contract address as unbound at contracts/Shielder.sol::_newAccount, the same file and function.\"}, {\"cand\": \"L2\", \"drop_ok\": true, \"reason\": \"A final P1 warning already reports the payer (msg.sender) as unbound at contracts/Shielder.sol::depositERC20.\"}, {\"cand\": \"L3\", \"drop_ok\": true, \"reason\": \"A final OTHER warning already reports the amount actually received as unbound at contracts/Shielder.sol::depositERC20, with the matching newAccountERC20 warning. The ledger row's own 'I am not warning' note is superseded by those final warnings.\"}, {\"cand\": \"L4\", \"drop_ok\": true, \"reason\": \"A final P1 warning already reports the payer (msg.sender) as unbound at contracts/Shielder.sol::newAccountNative.\"}, {\"cand\": \"L5\", \"drop_ok\": true, \"reason\": \"A final P1 warning already reports the payer (msg.sender) as unbound at contracts/Shielder.sol::depositNative.\"}, {\"cand\": \"S6\", \"drop_ok\": true, \"reason\": \"The row's absent values are the payer and the chain/contract domain of the new-account statement. Both are already reported at the consumer functions in contracts/Shielder.sol: P1 at newAccountNative and newAccountERC20, P2 at _newAccount, newAccountNative and newAccountERC20. The Merkle root is not needed for a fresh note, so it adds no new unbound value.\"}, {\"cand\": \"S7\", \"drop_ok\": true, \"reason\": \"The payer is already reported by final P1 warnings at contracts/Shielder.sol::depositERC20 and depositNative. Chain and contract are bound indirectly because the deposit statement carries the per-deployment Merkle root, so there is no separate unbound value.\"}], \"warnings\": []}"
+}

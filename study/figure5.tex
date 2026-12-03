@@ -1,0 +1,78 @@
+% Figure 5 (Section 4): (a) core binding findings by pattern and auditor severity, adjacent P4 findings hatched;
+% (b) share of in-scope audit reports with at least one core finding, by year, with Wilson 95% intervals.
+% The numbers drawn here are recomputed from data/labels.csv by analysis.py (which checks them); figure5_data.csv lists them.
+\documentclass[border=2pt]{standalone}
+\input{figstyle}
+\usetikzlibrary{patterns}
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize]
+\colorlet{sC}{atk!75!black}\colorlet{sH}{atk}\colorlet{sM}{atk!45}\colorlet{sL}{atk!18}\colorlet{sU}{black!13}
+\def\u{4.7pt}   % width per finding
+\def\h{9pt}     % bar height
+\def\dy{14pt}
+
+% ================= (a) pattern x severity
+\node[anchor=south west, font=\scriptsize\bfseries, inner sep=0pt] at (-52pt,14pt) {(a) Core binding findings by pattern and auditor severity};
+% legend
+\draw[open, line width=0.4pt, pattern=north east lines, pattern color=open] ({-52pt+5*42pt},3pt) rectangle ++(7pt,6pt);
+\node[anchor=west, inner sep=1pt, font=\tiny] at ({-52pt+5*42pt+7pt},6pt) {adjacent, excluded};
+\foreach \c/\l [count=\i] in {sC/Critical,sH/High,sM/Medium,sL/Low or info,sU/Unrated} {
+  \fill[\c] ({-52pt+(\i-1)*42pt},3pt) rectangle ++(7pt,6pt);
+  \node[anchor=west, inner sep=1pt, font=\tiny] at ({-52pt+(\i-1)*42pt+7pt},6pt) {\l};
+}
+\foreach \name/\y in {P1 unbound effect/-6, P2 context/-20, {P3 replay, alias}/-34, P4 verifier/-48, P5 interface/-62}
+  \node[anchor=east, inner sep=1pt] at (-3pt,\y pt) {\name};
+% bars drawn explicitly (pgffor nesting with lists is brittle)
+\newcommand{\seg}[4]{% y, start, count, colour
+  \ifnum#3>0
+    \fill[#4] ({#2*\u},{#1-\h/2}) rectangle ({(#2+#3)*\u},{#1+\h/2});
+    \draw[white, line width=0.6pt] ({(#2+#3)*\u},{#1-\h/2}) -- ({(#2+#3)*\u},{#1+\h/2});
+    \ifnum#3>2 \node[inner sep=0pt, font=\tiny, text=ink] at ({(#2+#3/2)*\u},#1) {#3};\fi
+  \fi}
+\newcommand{\sbar}[6]{% y, C, H, M, L, U
+  \seg{#1}{0}{#2}{sC}
+  \pgfmathtruncatemacro{\a}{#2}\seg{#1}{\a}{#3}{sH}
+  \pgfmathtruncatemacro{\a}{#2+#3}\seg{#1}{\a}{#4}{sM}
+  \pgfmathtruncatemacro{\a}{#2+#3+#4}\seg{#1}{\a}{#5}{sL}
+  \pgfmathtruncatemacro{\a}{#2+#3+#4+#5}\seg{#1}{\a}{#6}{sU}
+  \pgfmathtruncatemacro{\t}{#2+#3+#4+#5+#6}
+  \node[anchor=west, inner sep=1.5pt, font=\tiny, text=ink!70] at ({\t*\u},#1) {\t};}
+\sbar{-6pt}{7}{6}{3}{2}{6}
+\sbar{-20pt}{6}{4}{2}{3}{8}
+\sbar{-34pt}{6}{3}{0}{1}{5}
+\sbar{-62pt}{2}{2}{0}{0}{4}
+% P4 with adjacent findings hatched
+\seg{-48pt}{0}{6}{sC}\seg{-48pt}{6}{4}{sH}\seg{-48pt}{10}{1}{sM}\seg{-48pt}{11}{1}{sL}\seg{-48pt}{12}{5}{sU}
+\draw[open, line width=0.5pt, pattern=north east lines, pattern color=open]
+  ({17*\u},{-48pt-\h/2}) rectangle ({33*\u},{-48pt+\h/2});
+\node[anchor=west, inner sep=1.5pt, font=\tiny, text=ink!70] at ({33*\u},-48pt) {17 core\,+\,16 adjacent};
+\draw[ink!40, line width=0.4pt] (0,0) -- (0,-70pt);
+\node[anchor=north west, font=\tiny, text=ink!65, inner sep=0pt, align=left] at (-52pt,-76pt)
+  {87 core findings in 43 of 68 project families. 46 of the 59 rated ones are Critical or High.};
+
+% ================= (b) share of audits per year
+\begin{scope}[xshift=277pt]
+\node[anchor=south west, font=\scriptsize\bfseries, inner sep=0pt] at (-24pt,14pt) {(b) Audits with $\geq$1 core flaw, by year};
+\def\H{132pt} % y scale: 1.0 -> \H
+\draw[ink!40, line width=0.4pt] (0,-70pt) -- (150pt,-70pt);
+\draw[ink!40, line width=0.4pt] (0,-70pt) -- (0,8pt);
+\foreach \t in {0,0.25,0.5} {
+  \draw[ink!40] (-2pt,{-70pt+\t*\H}) -- (0,{-70pt+\t*\H});
+  \node[anchor=east, inner sep=1pt, font=\tiny] at (-2pt,{-70pt+\t*\H}) {\t};
+  \draw[black!8, line width=0.3pt] (0,{-70pt+\t*\H}) -- (150pt,{-70pt+\t*\H});
+}
+\foreach \yr/\k/\n/\lo/\hi [count=\i] in {2021--22/3/12/0.09/0.53, 2023/9/60/0.08/0.26, 2024/9/58/0.08/0.27, 2025/21/94/0.15/0.32, 2026\rlap{*}/4/26/0.06/0.34} {
+  \pgfmathsetmacro{\s}{\k/\n}
+  \pgfmathsetmacro{\x}{(\i-0.5)*30}
+  \fill[proof!80] ({\x pt-8pt},-70pt) rectangle ({\x pt+8pt},{-70pt+\s*\H});
+  \draw[ink, line width=0.5pt] (\x pt,{-70pt+\lo*\H}) -- (\x pt,{-70pt+\hi*\H});
+  \draw[ink, line width=0.5pt] ({\x pt-2pt},{-70pt+\lo*\H}) -- ({\x pt+2pt},{-70pt+\lo*\H});
+  \draw[ink, line width=0.5pt] ({\x pt-2pt},{-70pt+\hi*\H}) -- ({\x pt+2pt},{-70pt+\hi*\H});
+  \node[anchor=north, inner sep=1.5pt, font=\tiny] at (\x pt,-70pt) {\yr};
+  \node[anchor=south, inner sep=0.5pt, font=\tiny, text=white] at (\x pt,-70pt) {\k/\n};
+}
+\node[anchor=north west, font=\tiny, text=ink!65, inner sep=0pt, align=left] at (-24pt,-80pt)
+  {55 of 311 audits overall. *2026 partial.};
+\end{scope}
+\end{tikzpicture}
+\end{document}

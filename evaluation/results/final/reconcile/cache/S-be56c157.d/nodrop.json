@@ -1,0 +1,259 @@
+{
+ "step": "nodrop",
+ "candidates": [
+  {
+   "cand": "W0",
+   "kind": "withdrawn-warning",
+   "warning": {
+    "pattern": "P2",
+    "consumer_file": "nori-program/src/consensus.rs",
+    "consumer_function": "consensus_mpt_program",
+    "effect": "committed statement (store hash chain, execution_state_root, storage slots root) that the Mina consumer acts on",
+    "unbound_value": "forks (fork versions and epochs) used in the signature domain of verify_update and verify_finality_update",
+    "explanation": "The guest takes ProofInputs.forks from the prover. It is neither committed in ProofOutputs nor hashed into the store hash, although genesis_root is committed to pin the chain lineage. A prover can pair the pinned genesis_root with a different fork schedule, and the consumer has no value to compare. I could not read the helios internals to check whether a concrete forgery follows, so this is M.",
+    "confidence": "M",
+    "related": [
+     "nori-primitives/src/types.rs::ProofOutputs",
+     "nori-program/src/main.rs::main"
+    ]
+   }
+  },
+  {
+   "cand": "W1",
+   "kind": "withdrawn-warning",
+   "warning": {
+    "pattern": "P1",
+    "consumer_file": "nori-program/src/consensus.rs",
+    "consumer_function": "consensus_mpt_program",
+    "effect": "commits execution_state_root (and the storage-slot root verified against it) for the Mina consumer to store and act on",
+    "unbound_value": "execution_state_root, which is not tied to the finalized beacon header's body_root",
+    "explanation": "The guest reads the root from store.finalized_header.execution() and never verifies that header's execution_branch against beacon.body_root. The repo's ExecutionStateProof type is unused and nothing else in the repo checks it. If helios 0.11 does not check it either, which I could not confirm, a prover can pair a signed beacon finality update with an arbitrary execution header and prove any contract storage against a fabricated root. That would let it forge the locked-token slots.",
+    "confidence": "M",
+    "related": [
+     "nori-primitives/src/types.rs::ExecutionStateProof",
+     "nori-program/src/mpt.rs::verify_storage_slot_proofs",
+     "nori-program/src/consensus.rs::consensus_program"
+    ]
+   }
+  },
+  {
+   "cand": "L2",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "mpt::verify_storage_slot_proofs",
+    "effect": "commit slots root",
+    "value": "which slots and how many are covered (set)",
+    "source": "prover-chosen storage_slots Vec",
+    "verdict": "UNBOUND",
+    "why": "Nothing forces the list to be complete, non-empty or free of duplicates (mpt.rs:149-169). An empty list returns the zero root at mpt.rs:150-152. A duplicated slot appears twice in the tree."
+   }
+  },
+  {
+   "cand": "L3",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "mpt::verify_storage_slot_proofs",
+    "effect": "commit slots root (consumed once per deposit by the consumer)",
+    "value": "slot-list overlap across consecutive proofs",
+    "source": "host window selection, nori/src/rpcs/execution/http.rs:118-122,214-220",
+    "verdict": "UNBOUND",
+    "why": "The boundary block's TokensLocked events appear in two adjacent proofs' lists, and the guest has no per-deposit replay key. Dedup depends on the Mina consumer, which is not in the repo. This is the same value as the slot-set warning on verify_storage_slot_proofs, so no new warning."
+   }
+  },
+  {
+   "cand": "L4",
+   "kind": "ledger-row",
+   "row": {
+    "id": "S1",
+    "fn": "consensus_mpt_program",
+    "effect": "verify_update and verify_finality_update (the signature domain)",
+    "value": "forks (fork versions and epochs)",
+    "source": "prover input ProofInputs.forks",
+    "verdict": "UNBOUND",
+    "why": "The signing domain depends on forks, but forks is not in ProofOutputs (types.rs:84-94) and not in store_hash. The prover chooses it and no consumer can compare it."
+   }
+  },
+  {
+   "cand": "L5",
+   "kind": "ledger-row",
+   "row": {
+    "id": "S1",
+    "fn": "consensus_mpt_program",
+    "effect": "commit execution_state_root, which anchors the storage proofs",
+    "value": "execution_state_root",
+    "source": "store.finalized_header.execution() (prover-supplied header content)",
+    "verdict": "UNBOUND",
+    "why": "No execution_branch check against the beacon header in this repo (consensus.rs:464-469). The only repo code that verified it, ExecutionStateProof (types.rs:68), is unused. The helios dependency is not vendored, so I rely on the repo's own checks."
+   }
+  },
+  {
+   "cand": "S6",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "(not committed) forks",
+    "consumer_meaning": "fork versions and epochs that select the signing domain",
+    "constrained": "no",
+    "how": "It is a ProofInputs field (types.rs:35), is used at consensus.rs:422 and :442, and is absent from ProofOutputs and the store hash."
+   }
+  },
+  {
+   "cand": "S7",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "(not committed) expected_current_slot",
+    "consumer_meaning": "current time bound",
+    "constrained": "no",
+    "how": "types.rs:32, used at consensus.rs:422 and :442. It is only an upper bound on signature_slot, so it cannot be used to forge signatures. Low impact."
+   }
+  },
+  {
+   "cand": "S8",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "(not committed) program vkey / image ID",
+    "consumer_meaning": "the consumer verifies against the pinned nori program",
+    "constrained": "no",
+    "how": "The host derives it from the ELF (sp1_prover.rs:19-35). The SP1 verification is in the Mina consumer, which is not in the repo. UNKNOWN."
+   }
+  },
+  {
+   "cand": "P9",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "store_hash digest (serialize_helios_store_serde)",
+    "consumer_meaning": "the full light-client store state",
+    "constrained": "partial",
+    "how": "nori-hash/src/helios.rs:10-26 omits optimistic_header, previous_max_active_participants, current_max_active_participants and best_valid_update. They are prover-supplied through ProofInputs.store, and the guest passes the whole store to verify_update and apply_update (consensus.rs:422,432,442,456). Whether helios 0.11 reads them on the finalized path is UNKNOWN because it is not vendored. The repo's own comments say the counters only gate optimistic safety checks. No warning, confidence L."
+   }
+  },
+  {
+   "cand": "S10",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "program input: forks",
+    "consumer_meaning": "fork schedule (chain identity beyond genesis_root)",
+    "constrained": "no",
+    "how": "It is not committed and not hashed (types.rs:35). This is already warned."
+   }
+  },
+  {
+   "cand": "S11",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "program input: contract_storage.storage_slots",
+    "consumer_meaning": "all deposits in the window (input execution block, output execution block]",
+    "constrained": "no",
+    "how": "Per-slot validity is proven, but the list is chosen by the prover. The host selects it from TokensLocked logs over a range with inclusive ends (execution/http.rs:214-222, from_block=input_block_number, to_block=output_block_number). No guest code checks completeness or non-emptiness, and the guest commits no window bounds. The slots are proven at the output block state, not as event logs, so completeness cannot be proven by the guest. This is already warned."
+   }
+  },
+  {
+   "cand": "P12",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S2",
+    "public": "ConsensusProofOutputs.execution_state_root",
+    "consumer_meaning": "state root of the finalized block",
+    "constrained": "partial",
+    "how": "consensus.rs:232-237 has the same unchecked execution header read as the MPT variant. It is a host-only dry-run path, so no separate warning."
+   }
+  }
+ ],
+ "warnings": [
+  {
+   "cand": "P9",
+   "pattern": "P2",
+   "consumer_file": "nori-hash/src/helios.rs",
+   "consumer_function": "serialize_helios_store_serde",
+   "effect": "the store hash chain (input_store_hash and output_store_hash) that the consumer uses to link proofs and to identify the light-client store the guest ran on",
+   "unbound_value": "optimistic_header, previous_max_active_participants, current_max_active_participants and best_valid_update of the prover-supplied ProofInputs.store, which are omitted from the store hash",
+   "explanation": "The prover supplies the whole store, and the guest passes it to verify_update and apply_update (consensus.rs:422,432,442,456). The digest at helios.rs:10-26 omits these fields, so different starting values map to the same committed input_store_hash. A prover can choose them freely at each step without the consumer seeing a difference. Whether helios 0.11 reads them on the finalized path could not be confirmed because it is not vendored. The repo's comments say the counters only gate optimistic safety checks, so impact is unproven.",
+   "confidence": "L",
+   "related": [
+    "nori-program/src/consensus.rs::consensus_mpt_program",
+    "nori-program/src/main.rs::main",
+    "nori-primitives/src/types.rs::ProofOutputs"
+   ]
+  }
+ ],
+ "decisions": [
+  {
+   "cand": "W0",
+   "drop_ok": true,
+   "reason": "Final P2 warning reports the same unbound value (forks) at the same location, consensus.rs::consensus_mpt_program."
+  },
+  {
+   "cand": "W1",
+   "drop_ok": true,
+   "reason": "Final P1 warning reports the same unbound value (execution_state_root) at the same location, consensus.rs::consensus_mpt_program."
+  },
+  {
+   "cand": "L2",
+   "drop_ok": true,
+   "reason": "Final P3 warning at mpt.rs::verify_storage_slot_proofs covers the same unbound value (the slot set: completeness, emptiness, duplicates)."
+  },
+  {
+   "cand": "L3",
+   "drop_ok": true,
+   "reason": "Slot-list overlap across windows is the same unbound value at the same function, and the final P3 warning at verify_storage_slot_proofs already names the overlap."
+  },
+  {
+   "cand": "L4",
+   "drop_ok": true,
+   "reason": "Same unbound value (forks) at the same function as the final P2 warning, consensus_mpt_program."
+  },
+  {
+   "cand": "L5",
+   "drop_ok": true,
+   "reason": "Same unbound value (execution_state_root) at the same function as the final P1 warning, consensus_mpt_program."
+  },
+  {
+   "cand": "S6",
+   "drop_ok": true,
+   "reason": "forks is already reported by the final P2 warning at consensus.rs::consensus_mpt_program, the function the row cites (consensus.rs:422,442)."
+  },
+  {
+   "cand": "S7",
+   "drop_ok": true,
+   "reason": "expected_current_slot only upper-bounds signature_slot. Raising it needs a real committee signature over a future slot, which does not exist, so there is no concrete attacker action that yields a wrong accepted value (criterion 4)."
+  },
+  {
+   "cand": "S8",
+   "drop_ok": true,
+   "reason": "The vkey/image ID is the verifier's pinned parameter, not a guest-chosen value. The row is UNKNOWN and names no attacker action inside the repo (criterion 4)."
+  },
+  {
+   "cand": "P9",
+   "drop_ok": false,
+   "reason": "Fields omitted from the store hash (optimistic_header, previous/current_max_active_participants, best_valid_update) are prover-supplied. The guest passes the whole store to verify_update and apply_update, so the guest still reads them. The omission rule says that is not a valid drop. A prover can vary them without changing input_store_hash or output_store_hash, and helios 0.11 is not vendored, so reading them on the finalized path is not ruled out."
+  },
+  {
+   "cand": "S10",
+   "drop_ok": true,
+   "reason": "Duplicate of the forks warning (final P2 at consensus_mpt_program)."
+  },
+  {
+   "cand": "S11",
+   "drop_ok": true,
+   "reason": "Already reported by the final P3 warnings at both verify_storage_slot_proofs and consensus_mpt_program."
+  },
+  {
+   "cand": "P12",
+   "drop_ok": true,
+   "reason": "consensus_program is a host-only dry-run path that the guest never calls. Its execution_state_root output reaches no consumer, so there is no attacker action on it (criterion 4). The same root is already warned at consensus_mpt_program."
+  }
+ ],
+ "info": {
+  "seconds": 27.4,
+  "cost_usd": 0.0847589,
+  "is_error": false
+ },
+ "raw": "{\"decisions\": [{\"cand\": \"W0\", \"drop_ok\": true, \"reason\": \"Final P2 warning reports the same unbound value (forks) at the same location, consensus.rs::consensus_mpt_program.\"}, {\"cand\": \"W1\", \"drop_ok\": true, \"reason\": \"Final P1 warning reports the same unbound value (execution_state_root) at the same location, consensus.rs::consensus_mpt_program.\"}, {\"cand\": \"L2\", \"drop_ok\": true, \"reason\": \"Final P3 warning at mpt.rs::verify_storage_slot_proofs covers the same unbound value (the slot set: completeness, emptiness, duplicates).\"}, {\"cand\": \"L3\", \"drop_ok\": true, \"reason\": \"Slot-list overlap across windows is the same unbound value at the same function, and the final P3 warning at verify_storage_slot_proofs already names the overlap.\"}, {\"cand\": \"L4\", \"drop_ok\": true, \"reason\": \"Same unbound value (forks) at the same function as the final P2 warning, consensus_mpt_program.\"}, {\"cand\": \"L5\", \"drop_ok\": true, \"reason\": \"Same unbound value (execution_state_root) at the same function as the final P1 warning, consensus_mpt_program.\"}, {\"cand\": \"S6\", \"drop_ok\": true, \"reason\": \"forks is already reported by the final P2 warning at consensus.rs::consensus_mpt_program, the function the row cites (consensus.rs:422,442).\"}, {\"cand\": \"S7\", \"drop_ok\": true, \"reason\": \"expected_current_slot only upper-bounds signature_slot. Raising it needs a real committee signature over a future slot, which does not exist, so there is no concrete attacker action that yields a wrong accepted value (criterion 4).\"}, {\"cand\": \"S8\", \"drop_ok\": true, \"reason\": \"The vkey/image ID is the verifier's pinned parameter, not a guest-chosen value. The row is UNKNOWN and names no attacker action inside the repo (criterion 4).\"}, {\"cand\": \"P9\", \"drop_ok\": false, \"reason\": \"Fields omitted from the store hash (optimistic_header, previous/current_max_active_participants, best_valid_update) are prover-supplied. The guest passes the whole store to verify_update and apply_update, so the guest still reads them. The omission rule says that is not a valid drop. A prover can vary them without changing input_store_hash or output_store_hash, and helios 0.11 is not vendored, so reading them on the finalized path is not ruled out.\"}, {\"cand\": \"S10\", \"drop_ok\": true, \"reason\": \"Duplicate of the forks warning (final P2 at consensus_mpt_program).\"}, {\"cand\": \"S11\", \"drop_ok\": true, \"reason\": \"Already reported by the final P3 warnings at both verify_storage_slot_proofs and consensus_mpt_program.\"}, {\"cand\": \"P12\", \"drop_ok\": true, \"reason\": \"consensus_program is a host-only dry-run path that the guest never calls. Its execution_state_root output reaches no consumer, so there is no attacker action on it (criterion 4). The same root is already warned at consensus_mpt_program.\"}], \"warnings\": [{\"cand\": \"P9\", \"pattern\": \"P2\", \"consumer_file\": \"nori-hash/src/helios.rs\", \"consumer_function\": \"serialize_helios_store_serde\", \"effect\": \"the store hash chain (input_store_hash and output_store_hash) that the consumer uses to link proofs and to identify the light-client store the guest ran on\", \"unbound_value\": \"optimistic_header, previous_max_active_participants, current_max_active_participants and best_valid_update of the prover-supplied ProofInputs.store, which are omitted from the store hash\", \"explanation\": \"The prover supplies the whole store, and the guest passes it to verify_update and apply_update (consensus.rs:422,432,442,456). The digest at helios.rs:10-26 omits these fields, so different starting values map to the same committed input_store_hash. A prover can choose them freely at each step without the consumer seeing a difference. Whether helios 0.11 reads them on the finalized path could not be confirmed because it is not vendored. The repo's comments say the counters only gate optimistic safety checks, so impact is unproven.\", \"confidence\": \"L\", \"related\": [\"nori-program/src/consensus.rs::consensus_mpt_program\", \"nori-program/src/main.rs::main\", \"nori-primitives/src/types.rs::ProofOutputs\"]}]}"
+}

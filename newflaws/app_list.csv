@@ -1,0 +1,49 @@
+set,repository,commit,stars,note
+A,Privacy-Cash/privacy-cash-core-evm,ed4566d007b01a8e3672ef5787e4609b973622d9,,application at the commit a published audit reviewed
+B,ZhangJinHaHaHa/AgentLens,af2bf55d7a5216f52acfb39eedf07970c76b6005,1014,"most-starred applications with circuit, verifier and consumer code"
+B,darkforest-eth/darkforest-v0.3,ca1582efc21940132bf1432f3ed85f5c09ed0a56,239,"most-starred applications with circuit, verifier and consumer code"
+B,bankisan/zkShield,acb853cef2d2cf659540879c0e2535fc85b91381,238,"most-starred applications with circuit, verifier and consumer code"
+B,paradigmxyz/zk-eth-rng,70421eda67c33b76827ba543cbdc98eed9bd0823,175,"most-starred applications with circuit, verifier and consumer code"
+B,enricobottazzi/ZK-SBT,fd5f9f6fca4a4beb0933a1e325d58bc818450850,155,"most-starred applications with circuit, verifier and consumer code"
+B,0xbow-io/privacy-pools-core,df4bf730214bf9d0c717a9258f7a74861758c269,136,"most-starred applications with circuit, verifier and consumer code"
+B,eddieoz/haal,aca9eefcabf9de154179cc3c92f33b8b8f46cb93,117,"most-starred applications with circuit, verifier and consumer code"
+B,0xFableOrg/0xFable,f4aece4c513161e78d3dd78579687133cfd4f22a,108,"most-starred applications with circuit, verifier and consumer code"
+B,zkpassport/circuits,11b5e04ce8d1a5d621f8add9abe421b87d3dc97a,94,"most-starred applications with circuit, verifier and consumer code"
+B,nulven/EthDataMarketplace,1d45cee46860b1697eeadde9fd352828006e7f18,93,"most-starred applications with circuit, verifier and consumer code"
+B,dmpierre/eth-private-market,fb843c99cb35f83e17e95908039cc3283e455d5d,92,"most-starred applications with circuit, verifier and consumer code"
+B,nulltea/zk-SQL,4c3626d383873fdd5e64e7fa874967d26cc61f96,89,"most-starred applications with circuit, verifier and consumer code"
+B,theinterfold/interfold,8432279650af7dee968042f3915b82118136e254,87,"most-starred applications with circuit, verifier and consumer code"
+B,ethereum934/eth-mimblewimble,19779c87724821a33a3b60499222beeef0a77407,80,"most-starred applications with circuit, verifier and consumer code"
+B,Elefria-Labs/zk-block,002025f551b93dfce4a71ab2cbc26556d950053a,70,"most-starred applications with circuit, verifier and consumer code"
+C1,Consensys/linea-monorepo,eb146facf4,,current code of an application of the study that passed at least one professional audit (commit = default branch at scan time)
+C1,NethermindEth/surge-taiko-mono,38f35588fd,,current code of an application of the study that passed at least one professional audit (commit = default branch at scan time)
+C1,a16z/zkdrops,efb7723066,,current code of an application of the study that passed at least one professional audit (commit = default branch at scan time)
+C1,anon-aadhaar/anon-aadhaar,4dad918761,,current code of an application of the study that passed at least one professional audit (commit = default branch at scan time)
+C1,ava-labs/EncryptedERC,8dc98cd4d6,,current code of an application of the study that passed at least one professional audit (commit = default branch at scan time)
+C1,boundless-xyz/boundless,a5c8617a6d,,current code of an application of the study that passed at least one professional audit (commit = default branch at scan time)
+C1,cosmos/solidity-ibc-eureka,64695be774,,current code of an application of the study that passed at least one professional audit (commit = default branch at scan time)
+C1,lidofinance/sp1-lido-accounting-zk,aeb0ad2d80,,current code of an application of the study that passed at least one professional audit (commit = default branch at scan time)
+C1,morph-l2/morph,c17791ce93,,current code of an application of the study that passed at least one professional audit (commit = default branch at scan time)
+C1,nocturne-xyz/protocol,b750bc45a8,,current code of an application of the study that passed at least one professional audit (commit = default branch at scan time)
+C1,pantherfoundation/panther-core,0b078c8398,,current code of an application of the study that passed at least one professional audit (commit = default branch at scan time)
+C1,succinctlabs/sp1-blobstream,32bfa21071,,current code of an application of the study that passed at least one professional audit (commit = default branch at scan time)
+C1,symbioticfi/middleware-sdk,668d587c97,,current code of an application of the study that passed at least one professional audit (commit = default branch at scan time)
+C1,taikoxyz/taiko-mono,e598875fe5,,current code of an application of the study that passed at least one professional audit (commit = default branch at scan time)
+C1,testinprod-io/privacy-boost-protocol,5792c139b9,,current code of an application of the study that passed at least one professional audit (commit = default branch at scan time)
+C1,vlayer-xyz/vlayer,25197319a0,,current code of an application of the study that passed at least one professional audit (commit = default branch at scan time)
+C1,zkopru-network/zkopru,340d5f3f0b,,current code of an application of the study that passed at least one professional audit (commit = default branch at scan time)
+C2,KanishJebaMathewM/Truxify,641f04c4d3,,application the inventory classifies as audited production code (commit = default branch at scan time)
+C2,emberian/dregg,83908efd59,,application the inventory classifies as audited production code (commit = default branch at scan time)
+C2,jat9292/Private-token,e7a8da58f5,,application the inventory classifies as audited production code (commit = default branch at scan time)
+C2,safe-research/shadowlings,29e57cff40,,application the inventory classifies as audited production code (commit = default branch at scan time)
+C2,TalDerei/ZKDrop,09e48ada62,,application the inventory classifies as audited production code (commit = default branch at scan time)
+C2,delvtech/zkp-merkle-airdrop-contracts,2f5cf78a4a,,application the inventory classifies as audited production code (commit = default branch at scan time)
+C2,johhonn/zkNFT,701bec3e55,,application the inventory classifies as audited production code (commit = default branch at scan time)
+C2,Sofianel5/private-zkp2p,e8cc0eb701,,application the inventory classifies as audited production code (commit = default branch at scan time)
+C2,ZKChainForge/zk-origin,eae3f3e19d,,application the inventory classifies as audited production code (commit = default branch at scan time)
+C2,0xFacet/eip-8182-reference-implementation,639baaf7b2,,application the inventory classifies as audited production code (commit = default branch at scan time)
+C2,monark-community/zk-medical-data-exchange,5cf18aa547,,application the inventory classifies as audited production code (commit = default branch at scan time)
+C2,ameensol/iran-constitutional-monarchy,b493906936,,application the inventory classifies as audited production code (commit = default branch at scan time)
+C2,forum-online-protocol/contracts,5a09caef3c,,application the inventory classifies as audited production code (commit = default branch at scan time)
+C2,humanoidrobot-glitch/ShieldNode,4b16d17ed3,,application the inventory classifies as audited production code (commit = default branch at scan time)
+C2,m374-crypt0/zk-assets,7a02394aa9,,application the inventory classifies as audited production code (commit = default branch at scan time)

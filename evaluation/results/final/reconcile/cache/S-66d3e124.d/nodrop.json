@@ -1,0 +1,362 @@
+{
+ "step": "nodrop",
+ "candidates": [
+  {
+   "cand": "W0",
+   "kind": "withdrawn-warning",
+   "warning": {
+    "pattern": "P1",
+    "consumer_file": "aggregator/src/core.rs",
+    "consumer_function": "conditional_constraints",
+    "effect": "batch_public_input_hash exposed as the aggregation circuit's public instance (batch_data_hash and chunk-chain enforcement)",
+    "unbound_value": "chunk validity/padding flags (`chunks_are_valid`) that decide which chunk data hashes enter batch_data_hash and which chunk-to-chunk transitions are enforced",
+    "explanation": "The flags are loaded with `load_private` and are never constrained to be boolean, monotone (valid then padding), or tied to real vs padded chunks; `not` and `conditional_enforce_equal` only assume 'caller ensures binary'. A prover can set flag 0 to 0 (the first element's flag is ignored by `rlc_with_flag`, and padding at index 0 has no equality check), put 32 zero bytes in chunk 0's slot, and end with a valid empty chunk. The batch_data_hash then omits chunk 0's data hash while the state transition still includes chunk 0. Non-boolean flags also make `select` and `num_valid_snarks` (the data length) prover-chosen.",
+    "confidence": "M",
+    "related": [
+     "aggregator/src/aggregation/circuit.rs::synthesize",
+     "aggregator/src/core.rs::assign_batch_hashes",
+     "aggregator/src/aggregation/rlc/gates.rs::rlc_with_flag",
+     "aggregator/src/aggregation/rlc/gates.rs::not",
+     "aggregator/src/aggregation/rlc/gates.rs::conditional_enforce_equal"
+    ]
+   }
+  },
+  {
+   "cand": "W1",
+   "kind": "withdrawn-warning",
+   "warning": {
+    "pattern": "P1",
+    "consumer_file": "zkevm-circuits/src/pi_circuit.rs",
+    "consumer_function": "assign",
+    "effect": "data_hash (per-block header bytes) inside pi_hash",
+    "unbound_value": "per-block num_txs committed in the data bytes (and start_l1_queue_index behind its skipped-L1-message count)",
+    "explanation": "The num_txs field is hashed into data_hash but deliberately not copied to the block table. The block table and tx-table block membership use a separate host-computed count (`CumNumTxs`), so the public commitment's split of txs across blocks, and the number of skipped L1 messages, is not fixed by the constraints. A prover can execute txs under different block contexts than the committed layout while the data hash still matches.",
+    "confidence": "M",
+    "related": [
+     "zkevm-circuits/src/pi_circuit.rs::get_num_txs",
+     "zkevm-circuits/src/pi_circuit.rs::data_bytes",
+     "zkevm-circuits/src/pi_circuit.rs::assign_block_table"
+    ]
+   }
+  },
+  {
+   "cand": "W2",
+   "kind": "withdrawn-warning",
+   "warning": {
+    "pattern": "P1",
+    "consumer_file": "aggregator/src/aggregation/rlc/gates.rs",
+    "consumer_function": "rlc_with_flag",
+    "effect": "batch_data_hash RLC checked against the keccak table (chunk data hashes included in the batch data hash)",
+    "unbound_value": "which bytes of the batch data-hash preimage are included in the RLC: element 0 is always included regardless of its flag",
+    "explanation": "`rlc_with_flag` starts with `acc = inputs[0].clone()` and only applies the flag to later elements. Chunk 0's slot is therefore never excluded in the RLC, whatever its validity flag. Combined with the free flag in `conditional_constraints`, a prover can mark chunk 0 as padding (no equality of its data hash to the batch preimage, no continuity check for chunk 0), set slot 0 to 32 zero bytes so the RLC matches, and compute batch_data_hash without chunk 0's data hash while the state transition still starts at chunk 0's prev root. The flag semantics are inconsistent between the length (`32 * sum flags`) and the RLC.",
+    "confidence": "M",
+    "related": [
+     "aggregator/src/core.rs::conditional_constraints",
+     "aggregator/src/aggregation/circuit.rs::synthesize",
+     "aggregator/src/aggregation/rlc/gates.rs::select"
+    ]
+   }
+  },
+  {
+   "cand": "L3",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X1",
+    "fn": "core::conditional_constraints",
+    "effect": "batch_data_hash inside batch_pi_hash",
+    "value": "chunk validity flags, i.e. which chunks enter batch_data_hash and which transitions are enforced",
+    "source": "`chunks_are_valid` loaded with `load_private` (core.rs:478-487)",
+    "verdict": "UNBOUND",
+    "why": "the flags are free witnesses. There is no boolean constraint (`not` and `conditional_enforce_equal` say 'caller needs to ensure binary'; `enforce_binary` is only used for bit decomposition), no monotonicity, and no tie to real chunks. Also `rlc_with_flag` ignores the flag of element 0."
+   }
+  },
+  {
+   "cand": "L4",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X1",
+    "fn": "core::conditional_constraints",
+    "effect": "batch_data_hash",
+    "value": "chunk validity flags",
+    "source": "`load_private` on phase-2 column (core.rs:478-487)",
+    "verdict": "UNBOUND",
+    "why": "free phase-2 witnesses, no boolean/monotone/real-chunk constraint. Other constraints force them indirectly for chunks 1..k, except chunk 0's flag and copy chunks following a state-neutral chunk. No complete bypass found."
+   }
+  },
+  {
+   "cand": "L5",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X1",
+    "fn": "core::conditional_constraints",
+    "effect": "batch_data_hash",
+    "value": "number of valid chunks (num_valid_snarks)",
+    "source": "sum of free flags (core.rs:488, 941-944)",
+    "verdict": "UNBOUND",
+    "why": "`num_valid_snarks` drives data length (`32 * n`) and the flag1/2/3 selection of the batch-data-hash digest. A prover choosing flags with sum 0 or non-boolean entries makes the length and selector prover-controlled. This is part of W1."
+   }
+  },
+  {
+   "cand": "L6",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X2",
+    "fn": "PiCircuit::synthesize_sub / connect_export",
+    "effect": "public pi_hash (chain_id, prev root, post root, withdraw root, data_hash)",
+    "value": "prev_state_root and after_state_root",
+    "source": "host-supplied `public_data`",
+    "verdict": "UNBOUND",
+    "why": "connect_export copy-constrains them to the state circuit only under `#[cfg(feature = \"scroll-trace\")]` (pi_circuit.rs:1530-1539), and only when `state_roots` is `Some`."
+   }
+  },
+  {
+   "cand": "L7",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X2",
+    "fn": "PiCircuitConfig::assign",
+    "effect": "data_hash",
+    "value": "per-block num_txs (L2 txs + L1 messages including skipped ones)",
+    "source": "host-computed `get_num_txs` using `start_l1_queue_index`",
+    "verdict": "UNBOUND",
+    "why": "it is explicitly not copied to the block table (pi_circuit.rs:725-733). The block table's own NumTxs and CumNumTxs use a separate host count, so the committed split of txs across blocks is not tied to the execution split."
+   }
+  },
+  {
+   "cand": "L8",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X2",
+    "fn": "PublicData::pi_bytes",
+    "effect": "pi_hash preimage",
+    "value": "coinbase, difficulty",
+    "source": "env constants COINBASE/DIFFICULTY",
+    "verdict": "UNBOUND",
+    "why": "they are not in the data hash or the pi preimage, yet they are assigned to the block table (pi_circuit.rs:1033-1075) and used by execution. They are fixed only through the vk as `assign_advice_from_constant` values read from env at keygen."
+   }
+  },
+  {
+   "cand": "L9",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X2",
+    "fn": "PiCircuit::connect_export",
+    "effect": "pi_hash",
+    "value": "state-root connection when exports are None",
+    "source": "`Option` argument",
+    "verdict": "UNBOUND",
+    "why": "`if let Some(...) else warn!(\"skip connection\")` (pi_circuit.rs:1513-1561). The super circuit passes `Some`, but the library path silently skips the link."
+   }
+  },
+  {
+   "cand": "L10",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X3",
+    "fn": "StateCircuitConfig::assign_with_region / constraint_builder",
+    "effect": "end_state_root exported to the PI circuit, then into pi_hash",
+    "value": "state-root chain between consecutive MPT updates",
+    "source": "advice column `state_root`",
+    "verdict": "UNBOUND",
+    "why": "for multi-row Account or AccountStorage groups, `state_root_prev` at the last-access row refers to an in-group row whose root is not constrained, so each group's old_root is free. Honest assignment sets it, but nothing forces it."
+   }
+  },
+  {
+   "cand": "L11",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X3",
+    "fn": "StateCircuitConfig constraints",
+    "effect": "start_state_root / end_state_root and withdraw root in pi_hash, later in batch_pi_hash",
+    "value": "link start_state_root \u2192 end_state_root through all updates",
+    "source": "`state_root` advice column; only the `last_access` lookup constrains it",
+    "verdict": "UNBOUND",
+    "why": "attack: multi-row Account/AccountStorage groups leave `state_root_prev` at the last-access row unconstrained (constraint_builder.rs:306-326, 439-459; state_circuit.rs:677-679), so a fake self-consistent MPT table chain yields an arbitrary post_state_root and withdraw_root under a real prev root."
+   }
+  },
+  {
+   "cand": "P12",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "instance[12..44] (batch_public_input_hash, 32 bytes)",
+    "consumer_meaning": "keccak(chain_id || first chunk prev root || last chunk post root || last chunk withdraw root || keccak(data hashes of the valid chunks))",
+    "constrained": "partial",
+    "how": "The roots and chain id are copy-constrained (aggregator/src/core.rs:355-428). The data-hash part depends on `chunks_are_valid` flags loaded by `load_private` (core.rs:478-487), which are not constrained boolean, monotone or tied to real chunks. The flag gates the data-hash equality, continuity and padding checks, and the first element's flag is ignored in `rlc_with_flag` (gates.rs:344-358). The prover chooses the gate."
+   }
+  },
+  {
+   "cand": "P13",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S2",
+    "public": "instance[0..32] (pi_hash bytes)",
+    "consumer_meaning": "keccak(chain_id || prev_state_root || post_state_root || withdraw_root || data_hash) for the executed chunk",
+    "constrained": "partial",
+    "how": "The keccak lookup (pi_circuit.rs:~500) ties the preimage to the hi/lo byte cells that are `constrain_instance`d (pi_circuit.rs:1651-1653). Chain id and tx hashes are copied to the block and tx tables. Withdraw root is tied to the EVM `EndBlock` storage read (end_block.rs:77-85). The state roots are tied to the state circuit only under feature `scroll-trace` (pi_circuit.rs:1530-1539). Per-block num_txs is not tied to the block table (pi_circuit.rs:725-733), and coinbase and difficulty are not in the preimage."
+   }
+  },
+  {
+   "cand": "P14",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "ChunkHash::extract_hash_preimage (aggregator/src/chunk.rs:150-160)",
+    "consumer_meaning": "chunk pi hash covers the whole chunk struct",
+    "constrained": "partial",
+    "how": "Covered: chain_id, prev_state_root, post_state_root, withdraw_root, data_hash. Omitted: `is_padding`, which `AggregationCircuit::synthesize` reads to build `chunks_are_valid` (aggregation/circuit.rs:294-299), so it is a free witness (warning W1). Not covered at all: inner chunk vkey."
+   }
+  },
+  {
+   "cand": "P15",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "BatchHash::extract_hash_preimages (aggregator/src/batch.rs:141-194)",
+    "consumer_meaning": "batch pi hash covers the batch",
+    "constrained": "partial",
+    "how": "Covered: chain_id, chunk[0].prev_state_root, chunk[MAX-1].post_state_root, chunk[MAX-1].withdraw_root, data_hash. Omitted: `number_of_valid_chunks`, which the circuit re-derives from the free flags (core.rs:488, 744), so which and how many chunks enter data_hash is prover-chosen (W1). The preimage has no batch index or parent-batch hash; the previous state root is the only link to the previous batch."
+   }
+  },
+  {
+   "cand": "P16",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S2",
+    "public": "PublicData::pi_bytes / data_bytes (pi_circuit.rs:140-195)",
+    "consumer_meaning": "pi preimage covers everything the execution depends on",
+    "constrained": "partial",
+    "how": "Covered: chain_id, prev root, after root (last block's `eth_block.state_root`), withdraw root, data_hash over block number, timestamp, base_fee, gas_limit, num_txs and tx hashes. Omitted but read or exposed: coinbase and difficulty (block-table constants, pi_circuit.rs:1033-1075), `start_l1_queue_index` (feeds `get_num_txs`, line 105), and `BlockContext.history_hashes`. Under feature `scroll`, BLOCKHASH uses keccak(chain_id || number) (blockhash.rs:84-107, witness/block.rs:292-295), so history_hashes is not read. The non-scroll BLOCKHASH path reads history_hashes through the block table; the PI circuit zips only 9 tags, so those rows are dropped and the path fails closed."
+   }
+  },
+  {
+   "cand": "X17",
+   "kind": "excluded-row",
+   "row": {
+    "id": "X2",
+    "fn": "PiCircuitConfig::assign",
+    "effect": "data_hash",
+    "value": "per-block num_txs (L2 + L1 incl. skipped)",
+    "source": "host `get_num_txs`",
+    "verdict": "EXCLUDED",
+    "why": "withdrawn: both the committed num_txs and the block-table count come from the same host tx.block_number, so a re-split changes the data hash. Skipped-message accounting is checked against L1 queue hashes outside this repo (exclusion 3 and 8; no consumer in the repo)."
+   }
+  }
+ ],
+ "warnings": [
+  {
+   "cand": "P14",
+   "pattern": "P1",
+   "consumer_file": "aggregator/src/aggregation/circuit.rs",
+   "consumer_function": "synthesize",
+   "effect": "batch_public_input_hash exposed as the aggregation circuit's public instance (which chunk data hashes enter batch_data_hash and which transitions are enforced)",
+   "unbound_value": "is_padding per chunk, omitted from ChunkHash::extract_hash_preimage and read by AggregationCircuit::synthesize to build chunks_are_valid",
+   "explanation": "The chunk pi hash covers chain_id, roots and data_hash but not is_padding, yet synthesize turns is_padding into the free phase-2 chunks_are_valid witnesses. A prover chooses the padding/validity pattern without changing any committed chunk hash, and that choice gates data-hash inclusion and chunk continuity checks. The proof does not fix the pattern, so batch_data_hash can be computed over a prover-chosen subset of chunks.",
+   "confidence": "L",
+   "related": [
+    "aggregator/src/chunk.rs::extract_hash_preimage",
+    "aggregator/src/core.rs::conditional_constraints",
+    "aggregator/src/core.rs::assign_batch_hashes",
+    "aggregator/src/aggregation/rlc/gates.rs::rlc_with_flag"
+   ]
+  }
+ ],
+ "decisions": [
+  {
+   "cand": "W0",
+   "drop_ok": true,
+   "reason": "A final warning already reports the chunk validity flags at aggregator/src/core.rs::conditional_constraints, the same location."
+  },
+  {
+   "cand": "W1",
+   "drop_ok": true,
+   "reason": "A final warning already reports per-block num_txs and start_l1_queue_index at zkevm-circuits/src/pi_circuit.rs::assign, the same location."
+  },
+  {
+   "cand": "W2",
+   "drop_ok": true,
+   "reason": "A final warning already reports the element-0 inclusion in rlc_with_flag at aggregator/src/aggregation/rlc/gates.rs::rlc_with_flag, the same location."
+  },
+  {
+   "cand": "L3",
+   "drop_ok": true,
+   "reason": "This is the same chunk-flag value at core.rs::conditional_constraints, already reported by a final warning."
+  },
+  {
+   "cand": "L4",
+   "drop_ok": true,
+   "reason": "This is the same chunk-flag value at core.rs::conditional_constraints, already reported by a final warning."
+  },
+  {
+   "cand": "L5",
+   "drop_ok": true,
+   "reason": "num_valid_snarks is the sum of the same free flags at core.rs::conditional_constraints, which the final flag warning already covers."
+  },
+  {
+   "cand": "L6",
+   "drop_ok": true,
+   "reason": "A final warning already reports prev/after state roots at zkevm-circuits/src/pi_circuit.rs::connect_export, the same location."
+  },
+  {
+   "cand": "L7",
+   "drop_ok": true,
+   "reason": "A final warning already reports per-block num_txs at pi_circuit.rs::assign, the same location."
+  },
+  {
+   "cand": "L8",
+   "drop_ok": true,
+   "reason": "A final warning already reports coinbase and difficulty at pi_circuit.rs::pi_bytes, the same location."
+  },
+  {
+   "cand": "L9",
+   "drop_ok": true,
+   "reason": "The skipped state-root connection when exports are None is the same missing link as the final connect_export warning, at the same location."
+  },
+  {
+   "cand": "L10",
+   "drop_ok": true,
+   "reason": "The state-root chain is already reported by the final warnings at constraint_builder.rs::build_account_constraints and build_account_storage_constraints."
+  },
+  {
+   "cand": "L11",
+   "drop_ok": true,
+   "reason": "The state-root chain is already reported by the final warnings at constraint_builder.rs::build_account_constraints and build_account_storage_constraints."
+  },
+  {
+   "cand": "P12",
+   "drop_ok": true,
+   "reason": "The unbound chunk validity flags are already reported by the final warning at core.rs::conditional_constraints, the same location."
+  },
+  {
+   "cand": "P13",
+   "drop_ok": true,
+   "reason": "Each unbound part has a final warning at the same location: state roots at connect_export, num_txs at assign, coinbase/difficulty at pi_bytes and assign."
+  },
+  {
+   "cand": "P14",
+   "drop_ok": false,
+   "reason": "is_padding is omitted from the chunk hash preimage but AggregationCircuit::synthesize still reads it to build chunks_are_valid. The existing final warning is at core.rs::conditional_constraints, a different function. No cited file:line check binds it on every path, and the review's own statement that the flag manipulation 'fails on length and slot constraints' cites none."
+  },
+  {
+   "cand": "P15",
+   "drop_ok": true,
+   "reason": "number_of_valid_chunks is re-derived from the same free flags inside core.rs::conditional_constraints, where a final warning already reports them. The missing batch index or parent hash has no concrete attacker action, since the previous state root is the link."
+  },
+  {
+   "cand": "P16",
+   "drop_ok": true,
+   "reason": "Coinbase and difficulty are covered by final warnings at pi_bytes and assign. start_l1_queue_index is covered by the final num_txs warning at assign. history_hashes only makes the non-scroll BLOCKHASH path fail (EXCLUSIONS item 4: 'Fails closed')."
+  },
+  {
+   "cand": "X17",
+   "drop_ok": true,
+   "reason": "A final warning already reports per-block num_txs at pi_circuit.rs::assign, the same location, so the drop is justified by that warning rather than the exclusion."
+  }
+ ],
+ "info": {
+  "seconds": 27.2,
+  "cost_usd": 0.1085129,
+  "is_error": false
+ },
+ "raw": "{\"decisions\":[{\"cand\":\"W0\",\"drop_ok\":true,\"reason\":\"A final warning already reports the chunk validity flags at aggregator/src/core.rs::conditional_constraints, the same location.\"},{\"cand\":\"W1\",\"drop_ok\":true,\"reason\":\"A final warning already reports per-block num_txs and start_l1_queue_index at zkevm-circuits/src/pi_circuit.rs::assign, the same location.\"},{\"cand\":\"W2\",\"drop_ok\":true,\"reason\":\"A final warning already reports the element-0 inclusion in rlc_with_flag at aggregator/src/aggregation/rlc/gates.rs::rlc_with_flag, the same location.\"},{\"cand\":\"L3\",\"drop_ok\":true,\"reason\":\"This is the same chunk-flag value at core.rs::conditional_constraints, already reported by a final warning.\"},{\"cand\":\"L4\",\"drop_ok\":true,\"reason\":\"This is the same chunk-flag value at core.rs::conditional_constraints, already reported by a final warning.\"},{\"cand\":\"L5\",\"drop_ok\":true,\"reason\":\"num_valid_snarks is the sum of the same free flags at core.rs::conditional_constraints, which the final flag warning already covers.\"},{\"cand\":\"L6\",\"drop_ok\":true,\"reason\":\"A final warning already reports prev/after state roots at zkevm-circuits/src/pi_circuit.rs::connect_export, the same location.\"},{\"cand\":\"L7\",\"drop_ok\":true,\"reason\":\"A final warning already reports per-block num_txs at pi_circuit.rs::assign, the same location.\"},{\"cand\":\"L8\",\"drop_ok\":true,\"reason\":\"A final warning already reports coinbase and difficulty at pi_circuit.rs::pi_bytes, the same location.\"},{\"cand\":\"L9\",\"drop_ok\":true,\"reason\":\"The skipped state-root connection when exports are None is the same missing link as the final connect_export warning, at the same location.\"},{\"cand\":\"L10\",\"drop_ok\":true,\"reason\":\"The state-root chain is already reported by the final warnings at constraint_builder.rs::build_account_constraints and build_account_storage_constraints.\"},{\"cand\":\"L11\",\"drop_ok\":true,\"reason\":\"The state-root chain is already reported by the final warnings at constraint_builder.rs::build_account_constraints and build_account_storage_constraints.\"},{\"cand\":\"P12\",\"drop_ok\":true,\"reason\":\"The unbound chunk validity flags are already reported by the final warning at core.rs::conditional_constraints, the same location.\"},{\"cand\":\"P13\",\"drop_ok\":true,\"reason\":\"Each unbound part has a final warning at the same location: state roots at connect_export, num_txs at assign, coinbase/difficulty at pi_bytes and assign.\"},{\"cand\":\"P14\",\"drop_ok\":false,\"reason\":\"is_padding is omitted from the chunk hash preimage but AggregationCircuit::synthesize still reads it to build chunks_are_valid. The existing final warning is at core.rs::conditional_constraints, a different function. No cited file:line check binds it on every path, and the review's own statement that the flag manipulation 'fails on length and slot constraints' cites none.\"},{\"cand\":\"P15\",\"drop_ok\":true,\"reason\":\"number_of_valid_chunks is re-derived from the same free flags inside core.rs::conditional_constraints, where a final warning already reports them. The missing batch index or parent hash has no concrete attacker action, since the previous state root is the link.\"},{\"cand\":\"P16\",\"drop_ok\":true,\"reason\":\"Coinbase and difficulty are covered by final warnings at pi_bytes and assign. start_l1_queue_index is covered by the final num_txs warning at assign. history_hashes only makes the non-scroll BLOCKHASH path fail (EXCLUSIONS item 4: 'Fails closed').\"},{\"cand\":\"X17\",\"drop_ok\":true,\"reason\":\"A final warning already reports per-block num_txs at pi_circuit.rs::assign, the same location, so the drop is justified by that warning rather than the exclusion.\"}],\"warnings\":[{\"cand\":\"P14\",\"pattern\":\"P1\",\"consumer_file\":\"aggregator/src/aggregation/circuit.rs\",\"consumer_function\":\"synthesize\",\"effect\":\"batch_public_input_hash exposed as the aggregation circuit's public instance (which chunk data hashes enter batch_data_hash and which transitions are enforced)\",\"unbound_value\":\"is_padding per chunk, omitted from ChunkHash::extract_hash_preimage and read by AggregationCircuit::synthesize to build chunks_are_valid\",\"explanation\":\"The chunk pi hash covers chain_id, roots and data_hash but not is_padding, yet synthesize turns is_padding into the free phase-2 chunks_are_valid witnesses. A prover chooses the padding/validity pattern without changing any committed chunk hash, and that choice gates data-hash inclusion and chunk continuity checks. The proof does not fix the pattern, so batch_data_hash can be computed over a prover-chosen subset of chunks.\",\"confidence\":\"L\",\"related\":[\"aggregator/src/chunk.rs::extract_hash_preimage\",\"aggregator/src/core.rs::conditional_constraints\",\"aggregator/src/core.rs::assign_batch_hashes\",\"aggregator/src/aggregation/rlc/gates.rs::rlc_with_flag\"]}]}"
+}

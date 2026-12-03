@@ -1,0 +1,83 @@
+{
+ "step": "multiloc",
+ "findings": [
+  {
+   "warnings": [
+    0,
+    1,
+    2
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "circuits/circom/processMessages.circom",
+     "function": "ProcessMessages"
+    },
+    {
+     "role": "consumer",
+     "file": "contracts/contracts/Poll.sol",
+     "function": "processMessages"
+    },
+    {
+     "role": "helper",
+     "file": "contracts/contracts/Poll.sol",
+     "function": "genProcessMessagesPublicInputHash"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    3,
+    7
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "circuits/circom/processMessages.circom",
+     "function": "ProcessMessages"
+    },
+    {
+     "role": "consumer",
+     "file": "contracts/contracts/Poll.sol",
+     "function": "processMessages"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    4,
+    5
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "circuits/circom/tallyVotes.circom",
+     "function": "ResultCommitmentVerifier"
+    },
+    {
+     "role": "consumer",
+     "file": "contracts/contracts/Poll.sol",
+     "function": "tallyVotes"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    6
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "contracts/contracts/Poll.sol",
+     "function": "processMessages"
+    }
+   ]
+  }
+ ],
+ "info": {
+  "seconds": 9.6,
+  "cost_usd": 0.047326900000000005,
+  "is_error": false
+ },
+ "raw": "{\"findings\":[{\"warnings\":[0,1,2],\"locations\":[{\"role\":\"proof-side\",\"file\":\"circuits/circom/processMessages.circom\",\"function\":\"ProcessMessages\"},{\"role\":\"consumer\",\"file\":\"contracts/contracts/Poll.sol\",\"function\":\"processMessages\"},{\"role\":\"helper\",\"file\":\"contracts/contracts/Poll.sol\",\"function\":\"genProcessMessagesPublicInputHash\"}]},{\"warnings\":[3,7],\"locations\":[{\"role\":\"proof-side\",\"file\":\"circuits/circom/processMessages.circom\",\"function\":\"ProcessMessages\"},{\"role\":\"consumer\",\"file\":\"contracts/contracts/Poll.sol\",\"function\":\"processMessages\"}]},{\"warnings\":[4,5],\"locations\":[{\"role\":\"proof-side\",\"file\":\"circuits/circom/tallyVotes.circom\",\"function\":\"ResultCommitmentVerifier\"},{\"role\":\"consumer\",\"file\":\"contracts/contracts/Poll.sol\",\"function\":\"tallyVotes\"}]},{\"warnings\":[6],\"locations\":[{\"role\":\"consumer\",\"file\":\"contracts/contracts/Poll.sol\",\"function\":\"processMessages\"}]}]}"
+}

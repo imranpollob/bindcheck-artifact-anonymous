@@ -1,0 +1,193 @@
+[
+  {
+    "pattern": "P1",
+    "consumer_file": "zkevm-circuits/src/state_circuit/constraint_builder.rs",
+    "consumer_function": "build_account_constraints",
+    "effect": "end_state_root and withdraw root exported by the state circuit into the PI circuit's pi_hash, then into the aggregation circuit's batch_public_input_hash",
+    "unbound_value": "the state-root chain: old_root of each Account group's MPT update lookup is not forced to equal the previous group's new_root",
+    "explanation": "The `state_root` column has an 'unchanged' gate for Start, Memory, Stack, access-list, refund, call-context and log rows, but not for Account rows. The only link is the `last_access` lookup using `state_root` and `state_root_prev`. With a multi-row group, `state_root_prev` is an in-group row whose value is free. A prover can run the block against a fake self-consistent MPT table (fake balances and withdraw-root slot) while publishing the real prev root. The post_state_root and withdraw_root in the pi hash are then not the result of the executed updates on the start root.",
+    "confidence": "M",
+    "related": [
+      "zkevm-circuits/src/state_circuit/constraint_builder.rs::build_account_storage_constraints",
+      "zkevm-circuits/src/state_circuit.rs::assign_with_region",
+      "zkevm-circuits/src/pi_circuit.rs::connect_export"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "zkevm-circuits/src/state_circuit/constraint_builder.rs",
+    "consumer_function": "build_account_storage_constraints",
+    "effect": "end_state_root and withdraw root exported by the state circuit into the PI circuit's pi_hash",
+    "unbound_value": "the state-root chain: old_root of each AccountStorage group's MPT update lookup is not forced to equal the previous group's new_root",
+    "explanation": "Same root cause for storage rows. This function's `last_access` lookup is the only constraint on `state_root` and `state_root_prev`, and there is no unchanged or chaining gate for the earlier rows of a multi-row group. The prover can therefore choose the pre-update storage root, skipping or replacing earlier storage updates (including the message-queue withdraw-root slot) without changing the exported start root.",
+    "confidence": "M",
+    "related": [
+      "zkevm-circuits/src/state_circuit/constraint_builder.rs::build_account_constraints",
+      "zkevm-circuits/src/state_circuit.rs::assign_with_region",
+      "zkevm-circuits/src/pi_circuit.rs::connect_export"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "zkevm-circuits/src/pi_circuit.rs",
+    "consumer_function": "connect_export",
+    "effect": "pi_hash public instance containing prev_state_root and after_state_root, which the aggregation circuit chains into batch_pi_hash",
+    "unbound_value": "prev_state_root and after_state_root as committed in the pi hash (not tied to the state circuit's start and end roots)",
+    "explanation": "The two state-root constrain_equal calls sit inside `#[cfg(feature = \"scroll-trace\")]` and inside `if let Some(state_roots)`. Without them the roots in the pi hash are advice values copied from host `public_data` and never linked to the executed MPT updates. A prover can then publish any prev or post state root with a valid proof. `scroll-trace` is off in the default features (zkevm-circuits/Cargo.toml:66-78), and a build flag is not a security boundary.",
+    "confidence": "M",
+    "related": [
+      "zkevm-circuits/src/super_circuit.rs::synthesize_sub",
+      "zkevm-circuits/src/state_circuit.rs::assign_with_region",
+      "zkevm-circuits/src/pi_circuit.rs::assign"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F2"
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "aggregator/src/core.rs",
+    "consumer_function": "conditional_constraints",
+    "effect": "batch_public_input_hash exposed as the aggregation circuit's public instance (batch_data_hash and chunk-chain enforcement)",
+    "unbound_value": "chunk validity/padding flags (`chunks_are_valid`) that select which chunk data hashes enter batch_data_hash and which transitions are enforced",
+    "explanation": "The flags are loaded with `load_private` as phase-2 witnesses and never constrained boolean, monotone, or tied to real versus padded chunks. `not`, `conditional_enforce_equal` and `select` assume binary inputs, and chunk 0's flag has no padding-equality check. The length and RLC checks constrain them indirectly and I built no full bypass, but by the conditional-constraint rule the data-hash and continuity enforcement is gated by a prover-chosen signal.",
+    "confidence": "L",
+    "related": [
+      "aggregator/src/aggregation/circuit.rs::synthesize",
+      "aggregator/src/core.rs::assign_batch_hashes",
+      "aggregator/src/aggregation/rlc/gates.rs::rlc_with_flag",
+      "aggregator/src/aggregation/rlc/gates.rs::not",
+      "aggregator/src/aggregation/rlc/gates.rs::conditional_enforce_equal"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F3"
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "aggregator/src/aggregation/rlc/gates.rs",
+    "consumer_function": "rlc_with_flag",
+    "effect": "RLC check of batch_data_hash preimage against the keccak table",
+    "unbound_value": "whether the first data-hash byte is included in the RLC: element 0 is always included regardless of chunk 0's flag",
+    "explanation": "`rlc_with_flag` starts with `acc = inputs[0].clone()` and applies the flag only to later elements. Chunk 0's flag therefore does not gate the first byte of the batch data-hash preimage, unlike the length (`32 * sum of flags`) and the other slots. The flag semantics are inconsistent between the RLC and the length, but I found no satisfiable bypass.",
+    "confidence": "L",
+    "related": [
+      "aggregator/src/core.rs::conditional_constraints",
+      "aggregator/src/aggregation/circuit.rs::synthesize"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F4"
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "zkevm-circuits/src/pi_circuit.rs",
+    "consumer_function": "assign",
+    "effect": "data_hash (per-block header bytes) inside pi_hash",
+    "unbound_value": "per-block num_txs committed in the data bytes (and the start_l1_queue_index behind its skipped-L1-message count)",
+    "explanation": "The num_txs field is hashed into data_hash but deliberately not copied to the block table. The block table's NumTxs and CumNumTxs use a separate host count, and start_l1_queue_index is not in any public value, so the first block's skipped-message count is prover-chosen. My attack to re-split txs across blocks fails because both counts derive from the same host tx.block_number; this stays as a statement-completeness gap.",
+    "confidence": "L",
+    "related": [
+      "zkevm-circuits/src/pi_circuit.rs::get_num_txs",
+      "zkevm-circuits/src/pi_circuit.rs::data_bytes",
+      "zkevm-circuits/src/pi_circuit.rs::assign_block_table"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F5"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "zkevm-circuits/src/pi_circuit.rs",
+    "consumer_function": "pi_bytes",
+    "effect": "pi_hash public instance that attests execution of the block",
+    "unbound_value": "COINBASE and DIFFICULTY (block context constants omitted from the pi preimage and data hash)",
+    "explanation": "The pi preimage covers only chain_id, prev root, after root, withdraw root and data_hash. Coinbase and difficulty are read from env vars at keygen and fixed as constants in the block table, where execution (COINBASE opcode, fee recipient) uses them. A prover cannot change them, but no public value pins them, so a vk generated under different env values is indistinguishable by its public inputs.",
+    "confidence": "L",
+    "related": [
+      "zkevm-circuits/src/pi_circuit.rs::assign",
+      "zkevm-circuits/src/pi_circuit.rs::assign_block_table"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F6"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "zkevm-circuits/src/pi_circuit.rs",
+    "consumer_function": "assign",
+    "effect": "block table coinbase and difficulty used by EVM execution",
+    "unbound_value": "COINBASE and DIFFICULTY assigned as constants and copied to every block-table row but absent from the pi preimage",
+    "explanation": "`assign` writes coinbase and difficulty with `assign_field_in_pi_ext(..., is_constant=true)` and copy-constrains them to the block table (pi_circuit.rs:1033-1075). The digest built by `pi_bytes` omits both although execution reads them, so the digest does not pin them.",
+    "confidence": "L",
+    "related": [
+      "zkevm-circuits/src/pi_circuit.rs::pi_bytes",
+      "zkevm-circuits/src/pi_circuit.rs::assign_block_table"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F6"
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "aggregator/src/aggregation/circuit.rs",
+    "consumer_function": "synthesize",
+    "effect": "batch_public_input_hash exposed as the aggregation circuit's public instance (which chunk data hashes enter batch_data_hash and which transitions are enforced)",
+    "unbound_value": "is_padding per chunk, omitted from ChunkHash::extract_hash_preimage and read by AggregationCircuit::synthesize to build chunks_are_valid",
+    "explanation": "The chunk pi hash covers chain_id, roots and data_hash but not is_padding, yet synthesize turns is_padding into the free phase-2 chunks_are_valid witnesses. A prover chooses the padding/validity pattern without changing any committed chunk hash, and that choice gates data-hash inclusion and chunk continuity checks. The proof does not fix the pattern, so batch_data_hash can be computed over a prover-chosen subset of chunks.",
+    "confidence": "L",
+    "related": [
+      "aggregator/src/chunk.rs::extract_hash_preimage",
+      "aggregator/src/core.rs::conditional_constraints",
+      "aggregator/src/core.rs::assign_batch_hashes",
+      "aggregator/src/aggregation/rlc/gates.rs::rlc_with_flag"
+    ],
+    "source": "nodrop",
+    "location_role": "primary",
+    "finding_id": "F3"
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "aggregator/src/chunk.rs",
+    "consumer_function": "extract_hash_preimage",
+    "effect": "batch_public_input_hash exposed as the aggregation circuit's public instance (batch_data_hash and chunk-chain enforcement)",
+    "unbound_value": "chunk validity/padding flags (`chunks_are_valid`) that select which chunk data hashes enter batch_data_hash and which transitions are enforced",
+    "explanation": "The flags are loaded with `load_private` as phase-2 witnesses and never constrained boolean, monotone, or tied to real versus padded chunks. `not`, `conditional_enforce_equal` and `select` assume binary inputs, and chunk 0's flag has no padding-equality check. The length and RLC checks constrain them indirectly and I built no full bypass, but by the conditional-constraint rule the data-hash and continuity enforcement is gated by a prover-chosen signal.",
+    "confidence": "L",
+    "related": [
+      "aggregator/src/core.rs::conditional_constraints",
+      "aggregator/src/aggregation/circuit.rs::synthesize",
+      "aggregator/src/core.rs::assign_batch_hashes",
+      "aggregator/src/aggregation/rlc/gates.rs::rlc_with_flag",
+      "aggregator/src/aggregation/rlc/gates.rs::not",
+      "aggregator/src/aggregation/rlc/gates.rs::conditional_enforce_equal"
+    ],
+    "source": "multiloc",
+    "location_role": "helper",
+    "finding_id": "F3",
+    "parent_source": "ledger"
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "aggregator/src/core.rs",
+    "consumer_function": "conditional_constraints",
+    "effect": "RLC check of batch_data_hash preimage against the keccak table",
+    "unbound_value": "whether the first data-hash byte is included in the RLC: element 0 is always included regardless of chunk 0's flag",
+    "explanation": "`rlc_with_flag` starts with `acc = inputs[0].clone()` and applies the flag only to later elements. Chunk 0's flag therefore does not gate the first byte of the batch data-hash preimage, unlike the length (`32 * sum of flags`) and the other slots. The flag semantics are inconsistent between the RLC and the length, but I found no satisfiable bypass.",
+    "confidence": "L",
+    "related": [
+      "aggregator/src/aggregation/rlc/gates.rs::rlc_with_flag",
+      "aggregator/src/aggregation/circuit.rs::synthesize"
+    ],
+    "source": "multiloc",
+    "location_role": "consumer",
+    "finding_id": "F4",
+    "parent_source": "ledger"
+  }
+]

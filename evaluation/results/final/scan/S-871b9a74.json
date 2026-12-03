@@ -1,0 +1,121 @@
+[
+  {
+    "pattern": "P2",
+    "consumer_file": "contracts/src/L1/rollup/ScrollChain.sol",
+    "consumer_function": "finalizeBatchWithProof",
+    "effect": "finalizedStateRoots, withdrawRoots and lastFinalizedBatchIndex are written after verifyAggregateProof",
+    "unbound_value": "layer2ChainId / domain (chain ID and contract address are absent from _publicInputHash = keccak(prev, post, withdraw, dataHash))",
+    "explanation": "The public input hash covers only state roots, the withdraw root and the data hash. The immutable layer2ChainId is never read or committed, and no vkey or program ID is passed to the verifier, so a proof for another deployment or chain with identical data and a shared verifier could finalize this chain's batch. Only a sequencer can call it.",
+    "confidence": "L",
+    "related": [
+      "contracts/src/libraries/verifier/IRollupVerifier.sol::verifyAggregateProof"
+    ]
+  },
+  {
+    "pattern": "P3",
+    "consumer_file": "contracts/src/L2/predeploys/L1BlockContainer.sol",
+    "consumer_function": "importBlockHeader",
+    "effect": "latestBlockHash written, and L1 base fee pushed to the gas oracle when _updateGasPriceOracle is true",
+    "unbound_value": "latestBlockHash / baseFee (no newer-than or one-shot requirement for the imported header)",
+    "explanation": "Any header whose parent is already imported passes (keccak match, height = parent+1), including one imported before. Resubmitting an older header resets latestBlockHash and, with the flag set, sets l1BaseFee in the oracle to a stale value. latestBaseFee, latestBlockNumber and latestBlockTimestamp then regress. The whitelist is optional and unset by default.",
+    "confidence": "M",
+    "related": [
+      "contracts/src/L2/predeploys/L1GasPriceOracle.sol::setL1BaseFee"
+    ]
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "contracts/src/L2/predeploys/L1BlockContainer.sol",
+    "consumer_function": "importBlockHeader",
+    "effect": "stores stateRoot[blockHash] and metadata, moves latestBlockHash, and pushes baseFee to L1GasPriceOracle.setL1BaseFee",
+    "unbound_value": "stateRoot and baseFee of an imported header (canonical-L1 membership is not proven; only keccak(header)==blockHash and the parent link are checked)",
+    "explanation": "Any caller (the whitelist is optional and unset by default) can craft a header whose parent is the latest imported block with attacker-chosen stateRoot and baseFee, compute its hash and import it. L2ScrollMessenger then trusts that stateRoot in verifyMessageInclusionStatus, and the oracle's l1BaseFee takes the attacker's value.",
+    "confidence": "M",
+    "related": [
+      "contracts/src/L2/L2ScrollMessenger.sol::verifyMessageInclusionStatus",
+      "contracts/src/L2/predeploys/L1GasPriceOracle.sol::setL1BaseFee",
+      "contracts/src/L2/L2ScrollMessenger.sol::retryMessageWithProof"
+    ]
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "contracts/src/libraries/verifier/RollupVerifier.sol",
+    "consumer_function": "verify",
+    "effect": "an accepted aggregate proof lets ScrollChain.finalizeBatchWithProof record finalizedStateRoots, withdrawRoots and lastFinalizedBatchIndex",
+    "unbound_value": "publicInputHash (keccak of prev/post/withdraw roots and dataHash) vs the target circuit's instances[4], instances[5]",
+    "explanation": "The only on-chain halo2 verifier code takes the instances from the caller-supplied target_circuit_final_pair array and has no public input hash parameter, so a valid proof for any state transition verifies. Binding to _publicInputHash relies entirely on an IRollupVerifier wrapper that is not in the repo. If that wrapper does not compare the encoded hash with instances[4..5], a sequencer could finalize arbitrary roots.",
+    "confidence": "M",
+    "related": [
+      "contracts/src/L1/rollup/ScrollChain.sol::finalizeBatchWithProof",
+      "contracts/src/libraries/verifier/IRollupVerifier.sol::verifyAggregateProof"
+    ]
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "contracts/src/libraries/codec/ChunkCodec.sol",
+    "consumer_function": "copyBlockContext",
+    "effect": "the chunk data hash fed into the proof's public input hash omits a field that later drives L1MessageQueue pops",
+    "unbound_value": "numL1Messages (bytes 58-59 of each BlockContext) and the L1-message pop count derived from it",
+    "explanation": "Only the first 58 of 60 block-context bytes enter the preimage, so numL1Messages is free for the committer. ScrollChain reads it to split L1/L2 transactions and to set l1MessagePopped/totalL1MessagePopped, which finalizeBatchWithProof uses to pop queue entries. A sequencer can change how many queue messages are consumed or skipped per block without changing the proven dataHash.",
+    "confidence": "M",
+    "related": [
+      "contracts/src/L1/rollup/ScrollChain.sol::_commitChunk",
+      "contracts/src/L1/rollup/ScrollChain.sol::finalizeBatchWithProof",
+      "contracts/src/L1/rollup/L1MessageQueue.sol::popCrossDomainMessage"
+    ]
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "contracts/src/L1/rollup/ScrollChain.sol",
+    "consumer_function": "_commitChunk",
+    "effect": "the batch header stored via committedBatches records l1MessagePopped/totalL1MessagePopped that finalizeBatchWithProof later uses to pop the L1 queue",
+    "unbound_value": "numL1Messages per block as used for the L1-message pop counts (omitted from the data hash)",
+    "explanation": "_commitChunk sums numL1Messages and calls _loadL1MessageHashes with it, but the digest it builds via copyBlockContext does not include the field. The proof's dataHash therefore does not pin the pop count or which block's transactions are L1 messages.",
+    "confidence": "M",
+    "related": [
+      "contracts/src/libraries/codec/ChunkCodec.sol::copyBlockContext",
+      "contracts/src/L1/rollup/ScrollChain.sol::finalizeBatchWithProof"
+    ]
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "contracts/src/L1/rollup/ScrollChain.sol",
+    "consumer_function": "finalizeBatchWithProof",
+    "effect": "L1MessageQueue.popCrossDomainMessage(_startIndex, _count, bitmap) driven by the batch header's l1MessagePopped/totalL1MessagePopped",
+    "unbound_value": "l1MessagePopped, totalL1MessagePopped and skippedL1MessageBitmap (header values not fixed by the proof's dataHash)",
+    "explanation": "The proof fixes only dataHash, which omits numL1Messages, while the pop count and bitmap come from the committed header. A sequencer can commit extra skipped L1 messages and finalize with an unchanged honest proof, advancing the queue by an unproven count.",
+    "confidence": "M",
+    "related": [
+      "contracts/src/libraries/codec/ChunkCodec.sol::copyBlockContext",
+      "contracts/src/L1/rollup/ScrollChain.sol::_commitChunk",
+      "contracts/src/L1/rollup/L1MessageQueue.sol::popCrossDomainMessage"
+    ]
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "contracts/src/L1/rollup/L1MessageQueue.sol",
+    "consumer_function": "popCrossDomainMessage",
+    "effect": "pendingQueueIndex advances by _count, marking queue entries consumed",
+    "unbound_value": "_count / pop range relative to messageQueue.length (set from the unproven numL1Messages and skipped bitmap)",
+    "explanation": "A sequencer commits blocks claiming k extra L1 messages with all skipped bits set; the honest proof still verifies because numL1Messages is not in dataHash. The pop for skipped bits does no array access and no bound check, so pendingQueueIndex ends up beyond messageQueue.length and later-enqueued messages are never popped or included. This permanently strands L1->L2 messages.",
+    "confidence": "M",
+    "related": [
+      "contracts/src/L1/rollup/ScrollChain.sol::finalizeBatchWithProof",
+      "contracts/src/L1/rollup/ScrollChain.sol::_loadL1MessageHashes",
+      "contracts/src/libraries/codec/ChunkCodec.sol::copyBlockContext"
+    ]
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "contracts/src/L1/rollup/ScrollChain.sol",
+    "consumer_function": "importGenesisBatch",
+    "effect": "stores withdrawRoots[0] and finalizedStateRoots[0], which L1ScrollMessenger.relayMessageWithProof and ScrollChainCommitmentVerifier trust to release funds and verify state",
+    "unbound_value": "_withdrawRoot / _stateRoot supplied by an unauthenticated caller",
+    "explanation": "The function has no onlyOwner and no proof; whoever calls it first fixes the genesis roots. A caller can set withdrawRoots[0] to a root of their own, and relayMessageWithProof(batchIndex=0) then accepts any message proven against it and executes it on L1, including calls into the gateways. The code comment says the withdraw root is always zero but does not enforce it.",
+    "confidence": "M",
+    "related": [
+      "contracts/src/L1/L1ScrollMessenger.sol::relayMessageWithProof",
+      "contracts/src/L1/rollup/ScrollChainCommitmentVerifier.sol::verifyStateCommitment"
+    ]
+  }
+]

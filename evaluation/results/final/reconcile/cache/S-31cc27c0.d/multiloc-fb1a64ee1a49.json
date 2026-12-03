@@ -1,0 +1,119 @@
+{
+ "step": "multiloc",
+ "findings": [
+  {
+   "warnings": [
+    0,
+    1,
+    2
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "pkg/proof/circuit.go",
+     "function": "Define"
+    },
+    {
+     "role": "consumer",
+     "file": "src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254ZK.sol",
+     "function": "verifyQuorumSig"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    3,
+    4
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254ZK.sol",
+     "function": "verifyQuorumSig"
+    },
+    {
+     "role": "helper",
+     "file": "pkg/proof/helpers.go",
+     "function": "variableToBytes"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    5,
+    6
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "pkg/proof/circuit.go",
+     "function": "Define"
+    },
+    {
+     "role": "consumer",
+     "file": "src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254ZK.sol",
+     "function": "verifyQuorumSig"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    7
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "src/contracts/modules/settlement/Settlement.sol",
+     "function": "commitValSetHeader"
+    },
+    {
+     "role": "helper",
+     "file": "src/contracts/modules/base/OzEIP712.sol",
+     "function": "hashTypedDataV4CrossChain"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    8
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254ZK.sol",
+     "function": "verifyQuorumSig"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    9
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254Simple.sol",
+     "function": "verifyQuorumSig"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    10
+   ],
+   "locations": [
+    {
+     "role": "helper",
+     "file": "src/contracts/libraries/utils/BN254.sol",
+     "function": "hashToG1"
+    }
+   ]
+  }
+ ],
+ "info": {
+  "seconds": 15.0,
+  "cost_usd": 0.0639469,
+  "is_error": false
+ },
+ "raw": "{\"findings\":[{\"warnings\":[0,1,2],\"locations\":[{\"role\":\"proof-side\",\"file\":\"pkg/proof/circuit.go\",\"function\":\"Define\"},{\"role\":\"consumer\",\"file\":\"src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254ZK.sol\",\"function\":\"verifyQuorumSig\"}]},{\"warnings\":[3,4],\"locations\":[{\"role\":\"consumer\",\"file\":\"src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254ZK.sol\",\"function\":\"verifyQuorumSig\"},{\"role\":\"helper\",\"file\":\"pkg/proof/helpers.go\",\"function\":\"variableToBytes\"}]},{\"warnings\":[5,6],\"locations\":[{\"role\":\"proof-side\",\"file\":\"pkg/proof/circuit.go\",\"function\":\"Define\"},{\"role\":\"consumer\",\"file\":\"src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254ZK.sol\",\"function\":\"verifyQuorumSig\"}]},{\"warnings\":[7],\"locations\":[{\"role\":\"consumer\",\"file\":\"src/contracts/modules/settlement/Settlement.sol\",\"function\":\"commitValSetHeader\"},{\"role\":\"helper\",\"file\":\"src/contracts/modules/base/OzEIP712.sol\",\"function\":\"hashTypedDataV4CrossChain\"}]},{\"warnings\":[8],\"locations\":[{\"role\":\"consumer\",\"file\":\"src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254ZK.sol\",\"function\":\"verifyQuorumSig\"}]},{\"warnings\":[9],\"locations\":[{\"role\":\"consumer\",\"file\":\"src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254Simple.sol\",\"function\":\"verifyQuorumSig\"}]},{\"warnings\":[10],\"locations\":[{\"role\":\"helper\",\"file\":\"src/contracts/libraries/utils/BN254.sol\",\"function\":\"hashToG1\"}]}]}"
+}

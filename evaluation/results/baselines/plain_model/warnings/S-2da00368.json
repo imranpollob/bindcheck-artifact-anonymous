@@ -1,0 +1,38 @@
+[
+  {
+    "pattern": "Proof verification skipped for privileged caller (journal acted on unverified)",
+    "consumer_file": "src/mToken/host/mErc20Host.sol",
+    "consumer_function": "mintExternal / repayExternal / liquidateExternal",
+    "effect": "Mints mTokens, repays debt, or liquidates against the decoded journal's accAmountIn, sender, market and chain, and bumps accAmountInPerChain.",
+    "unbound_value": "journalData contents (sender, accAmountIn, chainId), when msg.sender holds PROOF_BATCH_FORWARDER",
+    "explanation": "If the caller has the PROOF_BATCH_FORWARDER role, _verifyProof is never called. The journal is then decoded and used with no ZK proof or seal check. That role holder can supply any accAmountIn for any sender and chain, and mint or repay for credit that was never deposited on the source chain. Soundness rests entirely on that role being trusted, and on BatchSubmitter (which does verify) being the only holder. Nothing on-chain enforces this.",
+    "confidence": "low"
+  },
+  {
+    "pattern": "Proof verification skipped for privileged caller (journal acted on unverified)",
+    "consumer_file": "src/mToken/extension/mTokenGateway.sol",
+    "consumer_function": "outHere",
+    "effect": "Transfers underlying tokens out of the gateway to the journal's sender, and increases accAmountOut.",
+    "unbound_value": "journalData contents (sender, accAmountOut), when msg.sender holds PROOF_BATCH_FORWARDER",
+    "explanation": "The ZK verification is skipped for a PROOF_BATCH_FORWARDER caller. The journal's accAmountOut then caps how much the gateway releases, but nothing checks it against a proof. A forged journal could drain gateway funds. Only role trust prevents this.",
+    "confidence": "low"
+  },
+  {
+    "pattern": "Action target chosen by caller, not committed in journal",
+    "consumer_file": "src/mToken/host/mErc20Host.sol",
+    "consumer_function": "liquidateExternal / _liquidateExternal",
+    "effect": "Repays the chosen victim's debt using the sender's proven accAmountIn credit, then seizes the victim's collateral from the chosen collateral market for the liquidator.",
+    "unbound_value": "userToLiquidate and collateral (caller-supplied arrays)",
+    "explanation": "The journal commits only to sender, market, accumulators and chains. The liquidation target and collateral market are free calldata parameters that the proof does not bind. Whoever submits the journal, including a third party or relayer allowed by _checkSender, can pick the victim and collateral market. The proven deposit is spent on that choice. It is limited by the operator's shortfall checks, and the receiver is forced to the sender, so impact is limited. Even so, the proven deposit can be redirected to a liquidation the depositor did not choose.",
+    "confidence": "low"
+  },
+  {
+    "pattern": "Slippage and amount parameters not bound by proof",
+    "consumer_file": "src/mToken/BatchSubmitter.sol",
+    "consumer_function": "batchProcess",
+    "effect": "Forwards mintExternal, repayExternal and outHere calls to the markets, using unverified minAmountsOut, amounts, receivers, mTokens and selectors alongside the proven journals.",
+    "unbound_value": "minAmountsOut, amounts, selectors, mTokens (not part of the journal)",
+    "explanation": "The proof covers only the journal array. The operation type, target market, amount and minAmountOut are supplied by the PROOF_FORWARDER caller and are not committed in the proof. A malicious or compromised forwarder can set minAmountsOut to 0, which removes slippage protection, or choose a different operation or partial amounts. Caps from the journal's accumulators still apply, so this is limited to the forwarder acting against the user's intent.",
+    "confidence": "low"
+  }
+]

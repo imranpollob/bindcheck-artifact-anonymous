@@ -1,0 +1,52 @@
+[
+  {
+    "pattern": "OTHER",
+    "consumer_file": "contracts/Shielder.sol",
+    "consumer_function": "_withdraw",
+    "effect": "Withdraw payout of native or ERC20 funds to withdrawalAddress, the relayerFee payment to relayerAddress, and the forwarded pocketMoney.",
+    "unbound_value": "Withdraw Commitment public input [5], which the contract computes as keccak(version, withdrawalAddress, relayerAddress, relayerFee, chainId, pocketMoney) >> 4. It binds the recipient, relayer, fee, chain and pocketMoney only if the external circuit actually constrains this instance. That could not be verified.",
+    "explanation": "The contract binds the recipient and fee values only through the commitment it passes as publicInputs[5]. If the external shielder-circuits withdraw circuit leaves that instance unconstrained (for example it lacks the 'square it' constraint), anyone who sees a valid proof can resubmit it with a different withdrawalAddress, relayerAddress or relayerFee and the verifier still accepts. That would redirect the payout or fee to the attacker. The proof then does not fix these values, and no check in the repository enforces them. The omission of the contract address from the preimage was judged non-exploitable and adds nothing.",
+    "confidence": "L",
+    "related": [
+      "contracts/Shielder.sol::withdrawNative",
+      "contracts/Shielder.sol::withdrawERC20"
+    ],
+    "source": "nodrop",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "OTHER",
+    "consumer_file": "contracts/Shielder.sol",
+    "consumer_function": "withdrawNative",
+    "effect": "Withdraw payout of native or ERC20 funds to withdrawalAddress, the relayerFee payment to relayerAddress, and the forwarded pocketMoney.",
+    "unbound_value": "Withdraw Commitment public input [5], which the contract computes as keccak(version, withdrawalAddress, relayerAddress, relayerFee, chainId, pocketMoney) >> 4. It binds the recipient, relayer, fee, chain and pocketMoney only if the external circuit actually constrains this instance. That could not be verified.",
+    "explanation": "The contract binds the recipient and fee values only through the commitment it passes as publicInputs[5]. If the external shielder-circuits withdraw circuit leaves that instance unconstrained (for example it lacks the 'square it' constraint), anyone who sees a valid proof can resubmit it with a different withdrawalAddress, relayerAddress or relayerFee and the verifier still accepts. That would redirect the payout or fee to the attacker. The proof then does not fix these values, and no check in the repository enforces them. The omission of the contract address from the preimage was judged non-exploitable and adds nothing.",
+    "confidence": "L",
+    "related": [
+      "contracts/Shielder.sol::_withdraw",
+      "contracts/Shielder.sol::withdrawERC20"
+    ],
+    "source": "expand",
+    "location_role": "consumer",
+    "finding_id": "F0",
+    "parent_source": "nodrop"
+  },
+  {
+    "pattern": "OTHER",
+    "consumer_file": "contracts/Shielder.sol",
+    "consumer_function": "withdrawERC20",
+    "effect": "Withdraw payout of native or ERC20 funds to withdrawalAddress, the relayerFee payment to relayerAddress, and the forwarded pocketMoney.",
+    "unbound_value": "Withdraw Commitment public input [5], which the contract computes as keccak(version, withdrawalAddress, relayerAddress, relayerFee, chainId, pocketMoney) >> 4. It binds the recipient, relayer, fee, chain and pocketMoney only if the external circuit actually constrains this instance. That could not be verified.",
+    "explanation": "The contract binds the recipient and fee values only through the commitment it passes as publicInputs[5]. If the external shielder-circuits withdraw circuit leaves that instance unconstrained (for example it lacks the 'square it' constraint), anyone who sees a valid proof can resubmit it with a different withdrawalAddress, relayerAddress or relayerFee and the verifier still accepts. That would redirect the payout or fee to the attacker. The proof then does not fix these values, and no check in the repository enforces them. The omission of the contract address from the preimage was judged non-exploitable and adds nothing.",
+    "confidence": "L",
+    "related": [
+      "contracts/Shielder.sol::_withdraw",
+      "contracts/Shielder.sol::withdrawNative"
+    ],
+    "source": "expand",
+    "location_role": "consumer",
+    "finding_id": "F0",
+    "parent_source": "nodrop"
+  }
+]

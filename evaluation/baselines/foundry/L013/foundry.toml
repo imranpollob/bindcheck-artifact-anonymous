@@ -1,0 +1,25 @@
+[profile.default]
+src = "target/contracts"
+test = "test"
+out = "out"
+cache_path = "cache"
+libs = ["lib"]
+solc_version = "0.8.24"
+evm_version = "paris"
+optimizer = false
+
+[invariant]
+runs = 256
+depth = 64
+fail_on_revert = false
+show_metrics = false
+
+[profile.ootb.invariant]
+runs = 60000
+depth = 64
+fail_on_revert = false
+
+[profile.assisted.invariant]
+runs = 150000
+depth = 64
+fail_on_revert = false

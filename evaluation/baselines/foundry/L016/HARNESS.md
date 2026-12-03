@@ -1,0 +1,4 @@
+# L016 (PrivacyBoost AuthRegistry, hard negative)
+`target_src/` = copy of snapshot `contracts/src`. TransparentUpgradeableProxy + `initialize`. Honest statement: owner O registers auth key K (EIP-712 sig by O, harness signs with O's key). Fuzzed: caller (owner/relay/other), salt, pk x/y, expiry, expectedOwner (honest-or-fuzzed mask), signature (random, or the honest signature replayed over mutated args), plus `rotate` with random sigs. The owner key never signs any other statement (an owner-signed different statement is legitimate, not a deviation; my first run flagged exactly that - harness bug, fixed). Effect = (registryRoot, owner of honest account, nonce).
+Result: 10,000 runs x 32 calls, 475 s, no violation (expected).
+Deviation: submodules are empty in the snapshot and no gitlink SHAs exist; used OZ 5.1.0 (needed for ReentrancyGuardTransient) and forge-std from L024/L035 libs.

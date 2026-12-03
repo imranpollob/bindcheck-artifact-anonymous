@@ -1,0 +1,256 @@
+{
+ "step": "nodrop",
+ "candidates": [
+  {
+   "cand": "W0",
+   "kind": "withdrawn-warning",
+   "warning": {
+    "pattern": "P1",
+    "consumer_file": "aggregator/src/core.rs",
+    "consumer_function": "conditional_constraints",
+    "effect": "batch public_input_hash (batch_data_hash, state transition) exposed as the aggregation circuit's public instance",
+    "unbound_value": "batch_data_hash coverage: number and positions of valid chunks (the `chunks_are_valid` padding flags)",
+    "explanation": "The flags are loaded with `load_private`, never constrained boolean (the 'caller must ensure binary' comments are not enforced), and chunk 0 has no padding-duplicate constraint (the loop at core.rs:747 starts at i=1). A prover can set all flags to 0, so batch_data_hash = keccak(empty) while chunk 0's state transition is still the batch's transition. Chunk 0's data hash is never committed, and non-boolean flags can also skew num_valid_snarks.",
+    "confidence": "M",
+    "related": [
+     "aggregator/src/aggregation/circuit.rs::synthesize",
+     "aggregator/src/core.rs::assign_batch_hashes",
+     "aggregator/src/aggregation/rlc/gates.rs::load_private",
+     "aggregator/src/aggregation/rlc/gates.rs::conditional_enforce_equal"
+    ]
+   }
+  },
+  {
+   "cand": "W1",
+   "kind": "withdrawn-warning",
+   "warning": {
+    "pattern": "P2",
+    "consumer_file": "zkevm-circuits/src/pi_circuit.rs",
+    "consumer_function": "pi_bytes",
+    "effect": "chunk pi_hash exposed as the public instance and consumed by the batch aggregation",
+    "unbound_value": "start_l1_queue_index (the L1 message queue pointer before the chunk)",
+    "explanation": "The tx circuit derives per-block num_all_txs from a free-witness `total_l1_popped_before`, seeded from the prover-supplied start_l1_queue_index. That value is not in pi_bytes, and data_bytes commits only the derived num_all_txs. A prover can pick the start index, so the committed skipped/popped L1 message count in the first block is not tied to the real queue pointer.",
+    "confidence": "M",
+    "related": [
+     "zkevm-circuits/src/pi_circuit.rs::data_bytes",
+     "zkevm-circuits/src/pi_circuit.rs::get_num_all_txs",
+     "zkevm-circuits/src/tx_circuit.rs::assign",
+     "zkevm-circuits/src/pi_circuit.rs::new"
+    ]
+   }
+  },
+  {
+   "cand": "W2",
+   "kind": "withdrawn-warning",
+   "warning": {
+    "pattern": "P2",
+    "consumer_file": "zkevm-circuits/src/pi_circuit.rs",
+    "consumer_function": "data_bytes",
+    "effect": "chunk data_hash and pi_hash preimage",
+    "unbound_value": "block coinbase and difficulty",
+    "explanation": "The data_hash preimage covers number, timestamp, base_fee, gas_limit, num_all_txs and the tx hashes, but not coinbase or difficulty. The circuit still assigns both from env-var constants (`COINBASE`, `DIFFICULTY`) and copies them to the block table that the EVM circuit reads. They are therefore chosen by whoever generated the vkey and are not pinned by the public statement.",
+    "confidence": "M",
+    "related": [
+     "zkevm-circuits/src/pi_circuit.rs::assign",
+     "zkevm-circuits/src/pi_circuit.rs::pi_bytes"
+    ]
+   }
+  },
+  {
+   "cand": "W3",
+   "kind": "withdrawn-warning",
+   "warning": {
+    "pattern": "OTHER",
+    "consumer_file": "aggregator/src/aggregation/circuit.rs",
+    "consumer_function": "synthesize",
+    "effect": "batch public_input_hash and accumulator exposed as the aggregation circuit's instance",
+    "unbound_value": "binding of the batch pi hash to the chunk snark proofs (chunk digest \u2194 inner instance equality, in-circuit snark verification, accumulator instance)",
+    "explanation": "Under cargo feature `disable_proof_aggregation` the in-circuit snark verification (step 1), the chunk-digest equality `pi checks` (step 3) and the accumulator `constrain_instance` (step 4) are compiled out, so the batch pi hash is proved without any chunk proof behind it. The feature is off by default and described as a unit-test aid, but a vkey built with it would accept any chunk hashes. I report this under the rule that config flags are not a security boundary.",
+    "confidence": "L",
+    "related": [
+     "aggregator/Cargo.toml::features",
+     "aggregator/src/core.rs::assign_batch_hashes"
+    ]
+   }
+  },
+  {
+   "cand": "L4",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X2",
+    "fn": "AggregationCircuit::synthesize",
+    "effect": "public_input_hash exposed",
+    "value": "batch_data_hash coverage (number and positions of valid chunks)",
+    "source": "private padding flags",
+    "verdict": "UNBOUND",
+    "why": "flags are not boolean-constrained or tied to real items; chunk 0 has no padding-dup constraint (core.rs:524-533,747-755)"
+   }
+  },
+  {
+   "cand": "L5",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X2",
+    "fn": "AggregationCircuit::synthesize / conditional_constraints",
+    "effect": "batch pi hash exposed",
+    "value": "number of valid chunks k (zero-item path)",
+    "source": "private flags; BatchHash::construct asserts k>0 only at witness generation (batch.rs:49)",
+    "verdict": "UNBOUND",
+    "why": "in-circuit nothing forces k\u22651. All-zero flags are satisfiable (num_valid=0, keccak(empty) data hash, flag1 branch). Already in W1."
+   }
+  },
+  {
+   "cand": "L6",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X4",
+    "fn": "PiCircuit::synthesize_sub",
+    "effect": "pi_hash exposed",
+    "value": "coinbase, difficulty",
+    "source": "env-var constants, vkey fixed columns",
+    "verdict": "UNBOUND",
+    "why": "read by the EVM through the block table but not in data_bytes (pi_circuit.rs:147-194); fixed only via the vkey. No concrete attack against a pinned vkey, so confidence L."
+   }
+  },
+  {
+   "cand": "P7",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S2",
+    "public": "pi[0..32] chunk pi_hash bytes",
+    "consumer_meaning": "keccak(chain_id || prev_root || next_root || withdraw_root || data_hash)",
+    "constrained": "partial",
+    "how": "pi_circuit.rs:1686-1688 binds the hi/lo byte cells to the instance, and the keccak lookup at :565-587 ties them to the preimage. The preimage covers chain_id, the roots and data_hash only (pi_bytes, :200-210). data_hash covers per-block number, timestamp, base_fee, gas_limit and num_all_txs, plus the tx hashes (data_bytes, :147-194). It omits coinbase, difficulty and start_l1_queue_index."
+   }
+  },
+  {
+   "cand": "P8",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S2",
+    "public": "coinbase / difficulty",
+    "consumer_meaning": "block-context values the EVM circuit reads",
+    "constrained": "partial",
+    "how": "Assigned from env-var constants (`COINBASE`, `DIFFICULTY`) at pi_circuit.rs:1040-1066 and copied to the block table. They are pinned only by the vkey fixed columns and are absent from the data_hash preimage."
+   }
+  },
+  {
+   "cand": "P9",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S2",
+    "public": "data_hash preimage (data_bytes, pi_circuit.rs:147-194)",
+    "consumer_meaning": "keccak of all chunk block context and tx hashes",
+    "constrained": "partial",
+    "how": "Covered per block: number, timestamp, base_fee, gas_limit, num_all_txs. Covered per chunk: tx hashes. Omitted: coinbase, difficulty (read by the EVM through the block table, copied at pi_circuit.rs:1073-1082), start_l1_queue_index (it seeds the num_all_txs witness, tx_circuit.rs:2563-2598,857-874), history_hashes/block hash (derived from keccak(chain_id||number) under the `scroll` feature, blockhash.rs:84-110, so not free). Warnings already raised for coinbase/difficulty and start_l1_queue_index."
+   }
+  },
+  {
+   "cand": "P10",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "batch public_input_hash preimage (batch.rs:111-123, core.rs:233-251)",
+    "consumer_meaning": "chain_id || chunk0.prev_root || chunk[last].post_root || chunk[last].withdraw_root || batch_data_hash",
+    "constrained": "partial",
+    "how": "chain_id and roots are tied by copy constraints (core.rs:401-474). batch_data_hash coverage is gated by the private padding flags, which is the warning already raised. Batch-level context not in the hash at all: parent batch hash, batch index, L1 message queue start/end pointer, L1 anchor. The only partial substitute is num_all_txs inside data_hash. No consumer contract exists in this repo to compare these."
+   }
+  },
+  {
+   "cand": "S11",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "all of step 1/3/4 under cfg disable_proof_aggregation",
+    "consumer_meaning": "in-circuit verification of the chunk snarks, equality of their instances with the keccak chunk digests, and the exposed accumulator",
+    "constrained": "no",
+    "how": "aggregation/circuit.rs:163,302,305,350 cfg-gate the snark verification, the chunk-digest equality (pi checks, :306-344) and the accumulator constrain_instance. With the feature on (Cargo.toml:31-32, default = [] so off by default) the batch pi hash is bound to nothing coming from the chunk proofs."
+   }
+  },
+  {
+   "cand": "P12",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S8",
+    "public": "start/end state root (MPT-bound)",
+    "consumer_meaning": "roots proven by the MPT circuit",
+    "constrained": "partial",
+    "how": "State-circuit lookups into the MPT table (constraint_builder.rs:306-326,453-454) are fail-closed when the MPT circuit is absent (zktrie off by default, super_circuit.rs:670-672). The MPT circuit is in a non-vendored crate, so the internals are UNKNOWN."
+   }
+  }
+ ],
+ "warnings": [],
+ "decisions": [
+  {
+   "cand": "W0",
+   "drop_ok": true,
+   "reason": "The review later cited checks that reject every non-prefix or all-zero flag pattern (core.rs:786-912, gates.rs:354, keccak_packed_multi.rs:643-663), and chunk-padding duplicates are enforced at core.rs:747-755. Item 2 applies."
+  },
+  {
+   "cand": "W1",
+   "drop_ok": true,
+   "reason": "The review later showed start_l1_queue_index is determined by the committed num_all_txs and the queue index in the L1-message tx hash (tx_circuit.rs:861-892,928-935,1520-1545). Item 2 applies."
+  },
+  {
+   "cand": "W2",
+   "drop_ok": true,
+   "reason": "Final warnings already report coinbase and difficulty at pi_circuit.rs::data_bytes, the same file and function. Item 1 applies."
+  },
+  {
+   "cand": "W3",
+   "drop_ok": true,
+   "reason": "A final warning already reports the disable_proof_aggregation gap at aggregator/src/aggregation/circuit.rs::synthesize. Item 1 applies."
+  },
+  {
+   "cand": "L4",
+   "drop_ok": true,
+   "reason": "This is the padding-flag row. The cited checks (core.rs:786-912, gates.rs:354, keccak_packed_multi.rs:643-663) bind the flags, and chunk 0 is covered by the later checks. Item 2 applies."
+  },
+  {
+   "cand": "L5",
+   "drop_ok": true,
+   "reason": "The zero-item path is rejected by the same cited checks (core.rs:786-912, gates.rs:354, keccak_packed_multi.rs:643-663), so all-zero flags are not satisfiable. Item 2 applies."
+  },
+  {
+   "cand": "L6",
+   "drop_ok": true,
+   "reason": "The row's own location is the data_bytes omission (pi_circuit.rs:147-194). Final warnings already cover coinbase and difficulty at data_bytes and at assign in the same file. Item 1 applies."
+  },
+  {
+   "cand": "P7",
+   "drop_ok": true,
+   "reason": "Coinbase and difficulty are already reported at data_bytes, and start_l1_queue_index was shown bound through num_all_txs and the L1-message tx hash (tx_circuit.rs:861-892,928-935,1520-1545). Items 1 and 2 apply."
+  },
+  {
+   "cand": "P8",
+   "drop_ok": true,
+   "reason": "Coinbase and difficulty are already reported in final warnings at pi_circuit.rs::data_bytes and pi_circuit.rs::assign. Item 1 applies."
+  },
+  {
+   "cand": "P9",
+   "drop_ok": true,
+   "reason": "Coinbase and difficulty are covered by the final warnings. start_l1_queue_index is bound via num_all_txs and the tx hash. The block hash is derived from keccak(chain_id||number) (blockhash.rs:84-110). Items 1 and 2 apply."
+  },
+  {
+   "cand": "P10",
+   "drop_ok": true,
+   "reason": "The batch_data_hash coverage part is bound by the cited flag checks. The remaining fields (parent batch hash, batch index, L1 queue pointers, L1 anchor) are not circuit inputs or exposed values, so there is no attacker action keeping a valid proof (item 4). EXCLUSIONS item 5 also applies: \"an unconstrained input that nothing downstream reads\"."
+  },
+  {
+   "cand": "S11",
+   "drop_ok": true,
+   "reason": "A final warning already reports the disable_proof_aggregation gating of steps 1/3/4 at aggregator/src/aggregation/circuit.rs::synthesize. Item 1 applies."
+  },
+  {
+   "cand": "P12",
+   "drop_ok": true,
+   "reason": "EXCLUSIONS item 4 applies: \"Fails closed: mismatches that only make the verifier or consumer revert, reject or expire.\" The state-circuit MPT lookups fail when the MPT circuit is absent, and the MPT internals have no traced effect."
+  }
+ ],
+ "info": {
+  "seconds": 21.8,
+  "cost_usd": 0.0856989,
+  "is_error": false
+ },
+ "raw": "{\"decisions\":[{\"cand\":\"W0\",\"drop_ok\":true,\"reason\":\"The review later cited checks that reject every non-prefix or all-zero flag pattern (core.rs:786-912, gates.rs:354, keccak_packed_multi.rs:643-663), and chunk-padding duplicates are enforced at core.rs:747-755. Item 2 applies.\"},{\"cand\":\"W1\",\"drop_ok\":true,\"reason\":\"The review later showed start_l1_queue_index is determined by the committed num_all_txs and the queue index in the L1-message tx hash (tx_circuit.rs:861-892,928-935,1520-1545). Item 2 applies.\"},{\"cand\":\"W2\",\"drop_ok\":true,\"reason\":\"Final warnings already report coinbase and difficulty at pi_circuit.rs::data_bytes, the same file and function. Item 1 applies.\"},{\"cand\":\"W3\",\"drop_ok\":true,\"reason\":\"A final warning already reports the disable_proof_aggregation gap at aggregator/src/aggregation/circuit.rs::synthesize. Item 1 applies.\"},{\"cand\":\"L4\",\"drop_ok\":true,\"reason\":\"This is the padding-flag row. The cited checks (core.rs:786-912, gates.rs:354, keccak_packed_multi.rs:643-663) bind the flags, and chunk 0 is covered by the later checks. Item 2 applies.\"},{\"cand\":\"L5\",\"drop_ok\":true,\"reason\":\"The zero-item path is rejected by the same cited checks (core.rs:786-912, gates.rs:354, keccak_packed_multi.rs:643-663), so all-zero flags are not satisfiable. Item 2 applies.\"},{\"cand\":\"L6\",\"drop_ok\":true,\"reason\":\"The row's own location is the data_bytes omission (pi_circuit.rs:147-194). Final warnings already cover coinbase and difficulty at data_bytes and at assign in the same file. Item 1 applies.\"},{\"cand\":\"P7\",\"drop_ok\":true,\"reason\":\"Coinbase and difficulty are already reported at data_bytes, and start_l1_queue_index was shown bound through num_all_txs and the L1-message tx hash (tx_circuit.rs:861-892,928-935,1520-1545). Items 1 and 2 apply.\"},{\"cand\":\"P8\",\"drop_ok\":true,\"reason\":\"Coinbase and difficulty are already reported in final warnings at pi_circuit.rs::data_bytes and pi_circuit.rs::assign. Item 1 applies.\"},{\"cand\":\"P9\",\"drop_ok\":true,\"reason\":\"Coinbase and difficulty are covered by the final warnings. start_l1_queue_index is bound via num_all_txs and the tx hash. The block hash is derived from keccak(chain_id||number) (blockhash.rs:84-110). Items 1 and 2 apply.\"},{\"cand\":\"P10\",\"drop_ok\":true,\"reason\":\"The batch_data_hash coverage part is bound by the cited flag checks. The remaining fields (parent batch hash, batch index, L1 queue pointers, L1 anchor) are not circuit inputs or exposed values, so there is no attacker action keeping a valid proof (item 4). EXCLUSIONS item 5 also applies: \\\"an unconstrained input that nothing downstream reads\\\".\"},{\"cand\":\"S11\",\"drop_ok\":true,\"reason\":\"A final warning already reports the disable_proof_aggregation gating of steps 1/3/4 at aggregator/src/aggregation/circuit.rs::synthesize. Item 1 applies.\"},{\"cand\":\"P12\",\"drop_ok\":true,\"reason\":\"EXCLUSIONS item 4 applies: \\\"Fails closed: mismatches that only make the verifier or consumer revert, reject or expire.\\\" The state-circuit MPT lookups fail when the MPT circuit is absent, and the MPT internals have no traced effect.\"}],\"warnings\":[]}"
+}

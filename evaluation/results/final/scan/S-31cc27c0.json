@@ -1,0 +1,144 @@
+[
+  {
+    "pattern": "P1",
+    "consumer_file": "pkg/proof/circuit.go",
+    "consumer_function": "Define",
+    "effect": "quorum authorization: the verifier accepts any signersVotingPower the proof presents, and commitValSetHeader then writes the header",
+    "unbound_value": "SignersAggVotingPower (public via InputHash)",
+    "explanation": "The circuit adds VotingPower for every slot with IsNonSigner=0. Zero-key padding slots are skipped by the valsetHash Select (circuit.go:94-98) but still add power, and that power is a free witness. Any single validator signs with their own key and adds a padding slot with huge power, so the quorum check passes and they can commit an arbitrary header and extraData. The circuit must have a free padding slot (active validators below the circuit size).",
+    "confidence": "H",
+    "related": [
+      "src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254ZK.sol::verifyQuorumSig",
+      "src/contracts/modules/settlement/Settlement.sol::commitValSetHeader"
+    ]
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254ZK.sol",
+    "consumer_function": "verifyQuorumSig",
+    "effect": "returns true when signersVotingPower >= quorumThreshold, which authorizes commitValSetHeader",
+    "unbound_value": "signersVotingPower (taken from calldata, compared only to quorumThreshold)",
+    "explanation": "The ZK path stores no committed total voting power and never compares signersVotingPower with one. Nothing on-chain bounds it by the validator set, so the circuit's unconstrained padding power directly becomes quorum.",
+    "confidence": "H",
+    "related": [
+      "pkg/proof/circuit.go::Define",
+      "src/contracts/modules/settlement/Settlement.sol::commitValSetHeader"
+    ]
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "src/contracts/modules/settlement/Settlement.sol",
+    "consumer_function": "commitValSetHeader",
+    "effect": "stores the new valset header, extraData and lastCommittedHeaderEpoch",
+    "unbound_value": "quorum satisfied by an unbound signersVotingPower (ZK verifier)",
+    "explanation": "The header is committed whenever the verifier returns true, and for the ZK verifier that result rests on a prover-chosen signersVotingPower. Anyone who can produce such a proof can commit an arbitrary header and extraData (new validator root, new valset hashes), which takes over later verification.",
+    "confidence": "M",
+    "related": [
+      "pkg/proof/circuit.go::Define",
+      "src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254ZK.sol::verifyQuorumSig"
+    ]
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "pkg/proof/helpers.go",
+    "consumer_function": "variableToBytes",
+    "effect": "256-bit byte encoding of SignersAggVotingPower fed to the keccak that must equal InputHash",
+    "unbound_value": "signersVotingPower as a uint256 (v vs v + r)",
+    "explanation": "bits.ToBinary(api, v, WithNbDigits(256)) has 2 more bits than the field and, as I recall gnark's behaviour, does not force the canonical decomposition. The field value v is constrained to the committed sum, but the keccak preimage can carry v + r, while the contract reads a full uint256 from calldata and can supply v + r, which exceeds any threshold. The unverified link is gnark's canonicality behaviour for n above the field size (gnark is not vendored).",
+    "confidence": "M",
+    "related": [
+      "pkg/proof/circuit.go::Define",
+      "src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254ZK.sol::verifyQuorumSig"
+    ]
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254ZK.sol",
+    "consumer_function": "verifyQuorumSig",
+    "effect": "quorum check on signersVotingPower",
+    "unbound_value": "signersVotingPower range (no check against the field modulus or a committed total)",
+    "explanation": "The contract keeps the full uint256 in both the keccak preimage and the quorum comparison with no bound such as < r or <= total. If the circuit's decomposition is not canonical, v + r passes the circuit and the quorum check, so the original value is lossily normalized.",
+    "confidence": "M",
+    "related": [
+      "pkg/proof/helpers.go::variableToBytes",
+      "pkg/proof/circuit.go::Define"
+    ]
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "pkg/proof/circuit.go",
+    "consumer_function": "Define",
+    "effect": "the proof is accepted as a quorum signature over an arbitrary message",
+    "unbound_value": "valsetHash for an empty or all-zero-key validator list (hash 0, no committed set)",
+    "explanation": "valsetHash starts at the constant 0 and only changes for nonzero keys, so an all-padding list hashes to 0 under a prover-chosen gate. Any keyTag whose stored validatorSetHash is unset then matches. Whether a witness exists depends on gnark's ScalarMul accepting the infinity aggregate key, which I could not confirm (circuit.go:156).",
+    "confidence": "L",
+    "related": [
+      "src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254ZK.sol::verifyQuorumSig",
+      "src/contracts/modules/settlement/Settlement.sol::verifyQuorumSig"
+    ]
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254ZK.sol",
+    "consumer_function": "verifyQuorumSig",
+    "effect": "returns true for any message when the keyTag has no committed validatorSetHash",
+    "unbound_value": "validatorSetHash for the keyTag (unset or zero accepted)",
+    "explanation": "The contract reads validatorSetHash from extraData and never requires it to be nonzero, while the circuit can output hash 0 for an empty list. The Simple verifier is immune because keccak is never zero. Exploitation depends on the circuit accepting an infinity aggregate key, which I could not confirm.",
+    "confidence": "L",
+    "related": [
+      "pkg/proof/circuit.go::Define",
+      "src/contracts/modules/settlement/Settlement.sol::verifyQuorumSig"
+    ]
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/contracts/modules/settlement/Settlement.sol",
+    "consumer_function": "commitValSetHeader",
+    "effect": "stores the header and extraData after quorum verification",
+    "unbound_value": "chain ID and verifying-contract address in the signed digest",
+    "explanation": "hashTypedDataV4CrossChain uses a domain of only (name, version), so a quorum-signed commit is valid on any deployment with the same name, version, subnetwork and stored state (epoch, previousHeaderHash). This looks like the intended replica model and the replayed content is what the validators signed, so it is low confidence.",
+    "confidence": "L",
+    "related": [
+      "src/contracts/modules/base/OzEIP712.sol::hashTypedDataV4CrossChain"
+    ]
+  },
+  {
+    "pattern": "OTHER",
+    "consumer_file": "src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254ZK.sol",
+    "consumer_function": "verifyQuorumSig",
+    "effect": "returns true for an integrator's `bytes message`, which then authorizes that integrator's action",
+    "unbound_value": "bytes of `message` after the first 32",
+    "explanation": "The public API (ISigVerifier, Settlement.verifyQuorumSig/At) takes arbitrary `bytes message`, but the verifier hashes only the first 32 bytes (abi.decode to bytes32). A quorum signature over a 32-byte prefix is accepted for any message that begins with it. In-repo, commitValSetHeader always passes exactly 32 bytes, so this is integrator-facing.",
+    "confidence": "M",
+    "related": [
+      "src/contracts/modules/settlement/Settlement.sol::verifyQuorumSig",
+      "src/contracts/modules/settlement/Settlement.sol::verifyQuorumSigAt"
+    ]
+  },
+  {
+    "pattern": "OTHER",
+    "consumer_file": "src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254Simple.sol",
+    "consumer_function": "verifyQuorumSig",
+    "effect": "returns true for an integrator's `bytes message`",
+    "unbound_value": "bytes of `message` after the first 32 (and the memory word read for an empty message)",
+    "explanation": "messageHash is mload(add(message,32)), so only the first word is signed over and the length is never checked. Trailing bytes are unauthenticated, and an empty message verifies against whatever memory follows. Integrators relying on the whole message being authenticated are exposed.",
+    "confidence": "M",
+    "related": [
+      "src/contracts/modules/settlement/Settlement.sol::verifyQuorumSig",
+      "src/contracts/modules/settlement/Settlement.sol::verifyQuorumSigAt"
+    ]
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "src/contracts/libraries/utils/BN254.sol",
+    "consumer_function": "hashToG1",
+    "effect": "message-to-point map used by SigVerifierBlsBn254Simple and SigVerifierBlsBn254ZK (and mirrored in the circuit's Message input)",
+    "unbound_value": "the original bytes32 message (only message mod FP_MODULUS is signed)",
+    "explanation": "x = uint256(_x) % FP_MODULUS, so digests d and d + p hash to the same G1 point, and a quorum signature on one verifies the other. This does not affect commitValSetHeader (keccak digest), but any integrator that signs a raw bytes32 value can have it replayed as its alias.",
+    "confidence": "L",
+    "related": [
+      "src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254ZK.sol::verifyQuorumSig",
+      "src/contracts/modules/settlement/sig-verifiers/SigVerifierBlsBn254Simple.sol::verifyQuorumSig"
+    ]
+  }
+]

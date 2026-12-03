@@ -1,0 +1,152 @@
+[
+  {
+    "pattern": "P2",
+    "consumer_file": "circuits/circom/processMessages.circom",
+    "consumer_function": "ProcessMessages",
+    "effect": "newSbCommitment stored by processMessages",
+    "unbound_value": "cmdPollId of each processed command (poll, chain and contract domain)",
+    "explanation": "cmdPollId is decoded from each command and passed to the transformer (processMessages.circom:305, 398) but MessageValidator never checks it and inputHash contains no poll id. A command signed for another poll or deployment with the same keys is republished here by anyone and applied as valid, replaying the victim's vote.",
+    "confidence": "H",
+    "related": [
+      "circuits/circom/processMessages.circom::ProcessOne",
+      "circuits/circom/stateLeafAndBallotTransformer.circom::StateLeafAndBallotTransformer",
+      "circuits/circom/messageValidator.circom::MessageValidator",
+      "contracts/contracts/Poll.sol::genProcessMessagesPublicInputHash"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "contracts/contracts/Poll.sol",
+    "consumer_function": "genProcessMessagesPublicInputHash",
+    "effect": "public input hash for processMessages (sbCommitment update)",
+    "unbound_value": "poll id / chain / MACI address of the processed commands",
+    "explanation": "The six-element preimage (packedVals, coordinatorPubKeyHash, messageRoot, currentSbCommitment, newSbCommitment, deployTime+duration) names no poll id or chain, so a proof does not fix which poll the signed commands were issued for. Commands copied from another poll verify against this poll's hash.",
+    "confidence": "M",
+    "related": [
+      "contracts/contracts/Poll.sol::verifyProcessProof",
+      "contracts/contracts/Poll.sol::processMessages",
+      "circuits/circom/processMessages.circom::ProcessMessages"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "contracts/contracts/Poll.sol",
+    "consumer_function": "processMessages",
+    "effect": "state write sbCommitment and currentMessageBatchIndex",
+    "unbound_value": "poll id / domain of the processed commands",
+    "explanation": "processMessages verifies a proof whose statement has no poll id or chain, and passes none, so commands signed for another poll are accepted and update this poll's sbCommitment.",
+    "confidence": "M",
+    "related": [
+      "contracts/contracts/Poll.sol::genProcessMessagesPublicInputHash",
+      "contracts/contracts/Poll.sol::verifyProcessProof",
+      "circuits/circom/processMessages.circom::ProcessMessages"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "circuits/circom/processMessages.circom",
+    "consumer_function": "ProcessMessages",
+    "effect": "newSbCommitment stored by processMessages",
+    "unbound_value": "msgs[i] and encPubKeys[i] for padded slots i >= batchEndIndex",
+    "explanation": "Only the Merkle leaf is muxed to msgTreeZeroValue for slots at or beyond batchEndIndex; the private msgs[i] still decrypt to commands and run through ProcessOne. The prover can apply arbitrary signed commands in padding (including with zero real messages), for example an earlier command of a user to reorder nonces, and the result is committed in newSbCommitment.",
+    "confidence": "H",
+    "related": [
+      "circuits/circom/processMessages.circom::ProcessOne",
+      "contracts/contracts/Poll.sol::processMessages"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F3"
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "circuits/circom/tallyVotes.circom",
+    "consumer_function": "ResultCommitmentVerifier",
+    "effect": "tallyCommitment stored by tallyVotes",
+    "unbound_value": "currentResults, currentSpentVoiceCreditSubtotal and currentPerVOSpentVoiceCredits on the first batch",
+    "explanation": "When isFirstBatch is 1 (derived from the public batchNum), hz is 0 and only currentTallyCommitment == 0 is enforced, so the current-tally witnesses are unconstrained. They are added to the tallied votes, so newTallyCommitment can commit to arbitrary initial results and spent-credit totals.",
+    "confidence": "H",
+    "related": [
+      "circuits/circom/tallyVotes.circom::TallyVotes",
+      "contracts/contracts/Poll.sol::tallyVotes"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F4"
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "contracts/contracts/Poll.sol",
+    "consumer_function": "tallyVotes",
+    "effect": "state write tallyCommitment",
+    "unbound_value": "initial tallyCommitment / first-batch current tally",
+    "explanation": "The documented initial tallyCommitment is the hash of an all-zero tally, but the contract leaves it at 0 and passes it as input[2]. The circuit's first-batch branch accepts 0 without checking the current-results witnesses, so the stored _newTallyCommitment can include results the ballots do not support.",
+    "confidence": "M",
+    "related": [
+      "circuits/circom/tallyVotes.circom::ResultCommitmentVerifier",
+      "contracts/contracts/Poll.sol::genTallyVotesPublicInputHash"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F4"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "contracts/contracts/Poll.sol",
+    "consumer_function": "processMessages",
+    "effect": "state write of sbCommitment, currentMessageBatchIndex and processingComplete",
+    "unbound_value": "start batch index of the first processMessages call (last partial message batch skipped, processed message set incomplete)",
+    "explanation": "On the first call the index is floor(numMessages/size)*size and is then unconditionally reduced by one batch (Poll.sol:481-486), so when numMessages % size != 0 the partial last batch is never proved, the first full batch is proved twice, and processingComplete turns true (Poll.sol:510) with the latest messages unapplied. The tally then runs on a state that omits those votes.",
+    "confidence": "H",
+    "related": [
+      "contracts/contracts/Poll.sol::updateMessageProcessingData",
+      "contracts/contracts/Poll.sol::genProcessMessagesPackedVals",
+      "circuits/circom/processMessages.circom::ProcessMessages"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F6"
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "contracts/contracts/Poll.sol",
+    "consumer_function": "processMessages",
+    "effect": "state write sbCommitment / currentMessageBatchIndex / processingComplete",
+    "unbound_value": "msgs[i] and encPubKeys[i] for padded slots i >= batchEndIndex (including every slot when numMessages == 0)",
+    "explanation": "The circuit muxes only the Merkle leaf to the zero value for padded slots. The private msgs[i] still decrypt and run through ProcessOne, so a prover can apply arbitrary signed commands even for an empty batch, while the contract accepts the proof as valid processing. The proof does not fix this, and the stored sbCommitment then includes effects of commands that were never published.",
+    "confidence": "H",
+    "related": [
+      "circuits/circom/processMessages.circom::ProcessMessages",
+      "circuits/circom/processMessages.circom::ProcessOne"
+    ],
+    "source": "nodrop",
+    "location_role": "primary",
+    "finding_id": "F3"
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "circuits/circom/tallyVotes.circom",
+    "consumer_function": "TallyVotes",
+    "effect": "tallyCommitment stored by tallyVotes",
+    "unbound_value": "currentResults, currentSpentVoiceCreditSubtotal and currentPerVOSpentVoiceCredits on the first batch",
+    "explanation": "When isFirstBatch is 1 (derived from the public batchNum), hz is 0 and only currentTallyCommitment == 0 is enforced, so the current-tally witnesses are unconstrained. They are added to the tallied votes, so newTallyCommitment can commit to arbitrary initial results and spent-credit totals.",
+    "confidence": "H",
+    "related": [
+      "circuits/circom/tallyVotes.circom::ResultCommitmentVerifier",
+      "contracts/contracts/Poll.sol::tallyVotes"
+    ],
+    "source": "expand",
+    "location_role": "enclosing",
+    "finding_id": "F4",
+    "parent_source": "ledger"
+  }
+]

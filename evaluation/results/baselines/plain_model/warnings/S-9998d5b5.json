@@ -1,0 +1,11 @@
+[
+  {
+    "pattern": "Public inputs passed through without contract-side validation; binding depends on circuit not in this repo",
+    "consumer_file": "contracts/Shielder.sol",
+    "consumer_function": "_deposit / _withdraw / _newAccount",
+    "effect": "macSalt and macCommitment are forwarded to the verifier and emitted in the NewAccount, Deposit and Withdraw events. Off-chain clients and the anonymity revoker use these events to authenticate and recover state.",
+    "unbound_value": "macSalt, macCommitment",
+    "explanation": "Every other value the contract acts on is bound as a public input. This includes the amount, token address, new note, nullifier, Merkle root, the withdrawal commitment (withdrawal address, relayer, fee, chainId, pocketMoney, version) and the anonymity-revoker key. macSalt and macCommitment are passed through with no contract-side check, not even the fieldElement modifier the other inputs get. The generated verifier does check that each instance is below r. The circuits are not in the source tree, so I could not confirm that they constrain the MAC to the note or to the key encryption. If they do not, a prover could submit arbitrary MAC values that the events then publish as valid. I found no concrete exploit in the code I could read.",
+    "confidence": "low"
+  }
+]

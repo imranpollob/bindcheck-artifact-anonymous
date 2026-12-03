@@ -1,0 +1,11 @@
+[
+  {
+    "pattern": "Public input accepted by the circuit but never checked by the contract (OFAC SMT roots)",
+    "consumer_file": "contracts/contracts/IdentityVerificationHubImplV2.sol",
+    "consumer_function": "_basicVerification / _performRootCheck (feeds CustomVerifier.customVerify OFAC check)",
+    "effect": "The V2 hub accepts the OFAC sanctions result (ofac bits in revealedDataPacked) as a pass, then calls the integrator's onVerificationSuccess. That callback can mint tokens, airdrop or grant access.",
+    "unbound_value": "The OFAC SMT roots (ofac_passportno_smt_root, ofac_namedob_smt_root, ofac_nameyob_smt_root, public signals at passportNoSmtRootIndex 16, namedobSmtRootIndex 17, nameyobSmtRootIndex 18).",
+    "explanation": "In vc_and_disclose.circom the three OFAC SMT roots are public inputs, but the circuit does not fix them to any constant. The prover chooses both the SMT root and the siblings, and the circuit only proves the document's key is absent from whatever tree the prover supplies. The V1 hub checks these roots with `registry.checkOfacRoots(...)`. The V2 hub's `_performRootCheck` checks only the identity-commitment merkle root. `_performScopeCheck`, `_performUserIdentifierCheck` and `_performCurrentDateCheck` cover scope, user identifier and date. No V2 code reads `namedobSmtRootIndex`, `nameyobSmtRootIndex` or `passportNoSmtRootIndex`, and `CustomVerifier` only tests the OFAC bits in revealedData. A sanctioned user can therefore build a proof against an empty or self-made SMT, so the 'not on OFAC list' bits come out as passing. The hub then accepts it even when the verification config has `ofacEnabled` set, which defeats the sanctions check for both passport and EU ID card flows.",
+    "confidence": "high"
+  }
+]

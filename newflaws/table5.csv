@@ -1,0 +1,7 @@
+app,kind,pattern,unbound_value,consequence,in_code_covered_by_published_audit
+A,smart account,P1,transaction hash,account takeover,N
+B,private pool,"P2, P1","root, recipient",pool drained,N
+C,voting,"P2, P3, P1","root, nullifier, vote",unlimited votes,N
+D,private market,P1,payee,payment stolen,N
+E,rollup,P4,proof validity,forged transactions,Y
+F,voting,P3,nullifier seed,unlimited votes,Y

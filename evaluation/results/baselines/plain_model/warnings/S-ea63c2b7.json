@@ -1,0 +1,11 @@
+[
+  {
+    "pattern": "Proof not bound to the Poll instance; global processor state reused across caller-supplied Polls",
+    "consumer_file": "contracts/contracts/Poll.sol",
+    "consumer_function": "PollProcessorAndTallyer.tallyVotes / processMessages",
+    "effect": "Overwrites the global tallyCommitment and sbCommitment, and advances tallyBatchNum and currentMessageBatchIndex, after a Groth16 proof verifies. The Poll that supplies numSignUps, batch sizes, tree depths and the VK lookup is a caller-chosen argument.",
+    "unbound_value": "The `_poll` argument. Its numSignUps, batchSizes, treeDepths, coordinatorPubKeyHash, message root and end time are read live from whichever Poll is passed. The proof's public input hash does not contain the Poll's address or any identifier for it.",
+    "explanation": "PollProcessorAndTallyer keeps sbCommitment, processingComplete, tallyCommitment and the batch counters as single global variables, not per-Poll mappings. Nothing records which Poll the first processMessages call used. The tally public input hash is only sha256(packedVals, sbCommitment, tallyCommitment, newTallyCommitment). The tally proof therefore never binds the Poll whose numSignUps, tallyBatchSize and VK parameters are used. A different Poll can be passed to tallyVotes than the one that was processed, or to a later processMessages call. Any Poll with the same VK parameters then shares the same proof statement. The processor's single global result could be built from mixed Polls, or the processor could be reused or desynchronised across Polls. Exploiting this needs the processor owner (the coordinator) to pass a mismatched Poll, so the practical impact is limited.",
+    "confidence": "low"
+  }
+]

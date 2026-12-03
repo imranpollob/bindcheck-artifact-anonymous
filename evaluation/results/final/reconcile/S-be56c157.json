@@ -1,0 +1,105 @@
+[
+  {
+    "pattern": "P1",
+    "consumer_file": "nori-program/src/consensus.rs",
+    "consumer_function": "consensus_mpt_program",
+    "effect": "commits execution_state_root and the slots root verified against it, which the Mina consumer stores and mints against",
+    "unbound_value": "execution_state_root, taken from the prover-supplied store.finalized_header.execution() without a check against the beacon header's body_root",
+    "explanation": "The guest reads the execution state root from the finalized header's execution payload (consensus.rs:464-469) and anchors every account and storage MPT proof to it. Nothing in this repo verifies the execution_branch against beacon.body_root, and the ExecutionStateProof type (types.rs:68) is unused. If helios 0.11 does not verify it either, which I could not confirm, a prover can pair a real signed finality update with a fabricated execution header and prove arbitrary bridge-contract storage under a fake root.",
+    "confidence": "M",
+    "related": [
+      "nori-primitives/src/types.rs::ExecutionStateProof",
+      "nori-program/src/mpt.rs::verify_storage_slot_proofs",
+      "nori-program/src/main.rs::main"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "nori-program/src/consensus.rs",
+    "consumer_function": "consensus_mpt_program",
+    "effect": "committed statement (store hash chain, execution_state_root, storage-slot root) that the Mina consumer stores and acts on",
+    "unbound_value": "forks (fork versions and epochs) used in the sync-committee signing domain of verify_update and verify_finality_update",
+    "explanation": "ProofInputs.forks is prover-supplied (types.rs:35) and read by the signature-domain verification (consensus.rs:422,442). It is neither committed in ProofOutputs (types.rs:84-94) nor hashed into the store hash (helios.rs:10-26), although genesis_root is committed to pin chain identity. The consumer has no value to compare, so the fork schedule is free for the prover. I found no concrete mainnet forgery, because the real committee only signs mainnet domains.",
+    "confidence": "M",
+    "related": [
+      "nori-primitives/src/types.rs::ProofOutputs",
+      "nori-program/src/main.rs::main",
+      "nori-hash/src/helios.rs::serialize_helios_store_serde"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F1"
+  },
+  {
+    "pattern": "P3",
+    "consumer_file": "nori-program/src/mpt.rs",
+    "consumer_function": "verify_storage_slot_proofs",
+    "effect": "builds verified_contract_storage_slots_root, which the Mina consumer uses to mint per locked-token slot (keyed by code_challenge)",
+    "unbound_value": "which storage slots the root covers: completeness, emptiness and duplicates in the prover-supplied storage_slots list",
+    "explanation": "The root is a Poseidon fold over a prover-chosen Vec. An empty list returns the zero root after only the account proof (mpt.rs:150-152), so a prover can advance the head over a window while omitting every deposit in it. A slot can also be listed twice (mpt.rs:169-215). Honest consecutive windows overlap at the boundary block because the host's log range is inclusive at both ends (execution/http.rs:118-122), and the proof commits neither a count nor window bounds. Unless the Mina consumer dedups by code_challenge, which is not visible in the repo, deposits can be dropped or counted twice.",
+    "confidence": "M",
+    "related": [
+      "nori-program/src/consensus.rs::consensus_mpt_program",
+      "nori-hash/src/merkle_poseidon_fixed.rs::fold_merkle_left",
+      "nori/src/rpcs/execution/http.rs::_prepare_consensus_mpt_proof_inputs"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F2"
+  },
+  {
+    "pattern": "P3",
+    "consumer_file": "nori-program/src/consensus.rs",
+    "consumer_function": "consensus_mpt_program",
+    "effect": "commits verified_contract_storage_slots_root into the proof output that the Mina consumer acts on",
+    "unbound_value": "which storage slots the committed slots root covers (completeness, emptiness and duplicates), with no count or window bounds in ProofOutputs",
+    "explanation": "The guest commits the root at consensus.rs:516 over contract_storage.storage_slots, which the prover chooses. ProofOutputs (types.rs:84-94) has no slot count, no block range and no per-deposit key, so an empty or partial list is a valid answer that the consumer cannot distinguish. Overlapping windows can legitimately repeat a slot across proofs. Unless the Mina consumer enforces completeness and dedup, which is not in the repo, deposits can be omitted or double-counted.",
+    "confidence": "M",
+    "related": [
+      "nori-program/src/mpt.rs::verify_storage_slot_proofs",
+      "nori-primitives/src/types.rs::ProofOutputs",
+      "nori/src/rpcs/execution/http.rs::_prepare_consensus_mpt_proof_inputs"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F2"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "nori-hash/src/helios.rs",
+    "consumer_function": "serialize_helios_store_serde",
+    "effect": "the store hash chain (input_store_hash and output_store_hash) that the consumer uses to link proofs and to identify the light-client store the guest ran on",
+    "unbound_value": "optimistic_header, previous_max_active_participants, current_max_active_participants and best_valid_update of the prover-supplied ProofInputs.store, which are omitted from the store hash",
+    "explanation": "The prover supplies the whole store, and the guest passes it to verify_update and apply_update (consensus.rs:422,432,442,456). The digest at helios.rs:10-26 omits these fields, so different starting values map to the same committed input_store_hash. A prover can choose them freely at each step without the consumer seeing a difference. Whether helios 0.11 reads them on the finalized path could not be confirmed because it is not vendored. The repo's comments say the counters only gate optimistic safety checks, so impact is unproven.",
+    "confidence": "L",
+    "related": [
+      "nori-program/src/consensus.rs::consensus_mpt_program",
+      "nori-program/src/main.rs::main",
+      "nori-primitives/src/types.rs::ProofOutputs"
+    ],
+    "source": "nodrop",
+    "location_role": "primary",
+    "finding_id": "F4"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "nori-program/src/consensus.rs",
+    "consumer_function": "consensus_mpt_program",
+    "effect": "the store hash chain (input_store_hash and output_store_hash) that the consumer uses to link proofs and to identify the light-client store the guest ran on",
+    "unbound_value": "optimistic_header, previous_max_active_participants, current_max_active_participants and best_valid_update of the prover-supplied ProofInputs.store, which are omitted from the store hash",
+    "explanation": "The prover supplies the whole store, and the guest passes it to verify_update and apply_update (consensus.rs:422,432,442,456). The digest at helios.rs:10-26 omits these fields, so different starting values map to the same committed input_store_hash. A prover can choose them freely at each step without the consumer seeing a difference. Whether helios 0.11 reads them on the finalized path could not be confirmed because it is not vendored. The repo's comments say the counters only gate optimistic safety checks, so impact is unproven.",
+    "confidence": "L",
+    "related": [
+      "nori-hash/src/helios.rs::serialize_helios_store_serde",
+      "nori-program/src/main.rs::main",
+      "nori-primitives/src/types.rs::ProofOutputs"
+    ],
+    "source": "multiloc",
+    "location_role": "proof-side",
+    "finding_id": "F4",
+    "parent_source": "nodrop"
+  }
+]

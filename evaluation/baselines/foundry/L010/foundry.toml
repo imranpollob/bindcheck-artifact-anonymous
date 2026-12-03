@@ -1,0 +1,17 @@
+[profile.default]
+src = "src"
+test = "test"
+out = "out"
+cache_path = "cache"
+libs = ["libpin"]
+solc_version = "0.8.26"
+evm_version = "cancun"
+via_ir = true
+optimizer = true
+optimizer_runs = 100
+remappings = ["@openzeppelin/contracts/=libpin/oz/contracts/", "@openzeppelin/contracts-upgradeable/=libpin/oz-up/contracts/", "risc0/=libpin/r0/contracts/src/", "forge-std/=lib/forge-std/src/", "common/=../common/", "steel/=lib/steel/contracts/src/", "zkc/=lib/zkc/src/"]
+[invariant]
+runs = 20000
+depth = 32
+shrink_run_limit = 30
+fail_on_revert = false

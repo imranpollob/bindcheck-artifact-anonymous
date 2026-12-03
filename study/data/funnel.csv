@@ -1,0 +1,10 @@
+stage,count
+reports enumerated,8578
+reports in scope,343
+findings logged,698
+findings after deduplication,662
+candidates after screening,300
+labeled candidates (incl. 14 sampled from the screened-out),264
+duplicates removed,4
+undecidable removed,5
+findings,255

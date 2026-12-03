@@ -1,0 +1,69 @@
+{
+ "step": "multiloc",
+ "findings": [
+  {
+   "warnings": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "src/mToken/host/mErc20Host.sol",
+     "function": "mintExternal"
+    },
+    {
+     "role": "check-site",
+     "file": "src/verifier/ZkVerifier.sol",
+     "function": "_verifyInput"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    6
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "src/mToken/host/mErc20Host.sol",
+     "function": "_mintExternal"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    7
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "src/mToken/host/mErc20Host.sol",
+     "function": "_liquidateExternal"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    8
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "src/verifier/ZkVerifier.sol",
+     "function": "_verifyInput"
+    }
+   ]
+  }
+ ],
+ "info": {
+  "seconds": 10.0,
+  "cost_usd": 0.0440189,
+  "is_error": false
+ },
+ "raw": "{\"findings\": [{\"warnings\": [0, 1, 2, 3, 4, 5], \"locations\": [{\"role\": \"consumer\", \"file\": \"src/mToken/host/mErc20Host.sol\", \"function\": \"mintExternal\"}, {\"role\": \"check-site\", \"file\": \"src/verifier/ZkVerifier.sol\", \"function\": \"_verifyInput\"}]}, {\"warnings\": [6], \"locations\": [{\"role\": \"consumer\", \"file\": \"src/mToken/host/mErc20Host.sol\", \"function\": \"_mintExternal\"}]}, {\"warnings\": [7], \"locations\": [{\"role\": \"consumer\", \"file\": \"src/mToken/host/mErc20Host.sol\", \"function\": \"_liquidateExternal\"}]}, {\"warnings\": [8], \"locations\": [{\"role\": \"consumer\", \"file\": \"src/verifier/ZkVerifier.sol\", \"function\": \"_verifyInput\"}]}]}"
+}

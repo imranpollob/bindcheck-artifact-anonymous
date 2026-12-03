@@ -1,0 +1,17 @@
+[profile.default]
+src = "target_src"
+test = "test"
+out = "out"
+cache_path = "cache"
+libs = ["../L024/lib"]
+allow_paths = ["../L035/lib", "../L024/lib", "../common"]
+solc_version = "0.8.34"
+via_ir = true
+optimizer = true
+optimizer_runs = 1
+remappings = ["src/=target_src/", "@openzeppelin/contracts/=../L024/lib/oz/contracts/", "@openzeppelin/contracts-upgradeable/=../L024/lib/oz-up/contracts/", "forge-std/=../L035/lib/forge-std/src/", "common/=../common/"]
+[invariant]
+runs = 20000
+depth = 32
+shrink_run_limit = 30
+fail_on_revert = false

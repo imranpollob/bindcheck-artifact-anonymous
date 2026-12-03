@@ -1,0 +1,147 @@
+[
+  {
+    "pattern": "P1",
+    "consumer_file": "contracts/AttestData.sol",
+    "consumer_function": "attestData",
+    "effect": "data-attestation result gating the verification bool (DataAttestationSingle)",
+    "unbound_value": "on-chain data x[0..n] vs proof instances (alignment offset and tail)",
+    "explanation": "In DataAttestationSingle.attestData the caller-supplied instances choose `_offset` by scanning for x[0] (lines 373-379). If x[0] matches nowhere in the window, `_offset == x.length` and the check loop at 381-388 never runs, so no on-chain value is compared. If it matches at position k, the last k on-chain values are never compared. A valid proof over stale or attacker-chosen inputs passes as attested.",
+    "confidence": "H",
+    "related": [
+      "contracts/AttestData.sol::DataAttestationSingle.verifyWithDataAttestation",
+      "contracts/AttestData.sol::LoadInstances.getInstancesCalldata"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "contracts/AttestData.sol",
+    "consumer_function": "verifyWithDataAttestation",
+    "effect": "returns the verifier's bool for integrators to act on (DataAttestationSingle)",
+    "unbound_value": "on-chain data x[0..n] vs proof instances (alignment offset and tail)",
+    "explanation": "DataAttestationSingle.verifyWithDataAttestation acts on attestData, whose search-based comparison can skip all comparisons or truncate the tail. The function then forwards `encoded` to the verifier and returns its true, so a proof whose public data differs from the current on-chain data is reported as data-attested.",
+    "confidence": "H",
+    "related": [
+      "contracts/AttestData.sol::DataAttestationSingle.attestData",
+      "contracts/AttestData.sol::LoadInstances.getInstancesCalldata"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P4",
+    "consumer_file": "contracts/AttestData.sol",
+    "consumer_function": "verifyWithDataAttestation",
+    "effect": "returns the verifier's bool for integrators to act on (DataAttestationSingle)",
+    "unbound_value": "verifier address (which verifier and vkey the proof is checked against)",
+    "explanation": "`verifier` is a caller argument checked only for code.length>0, and the attestation does not depend on it. An attacker passes a contract that returns true, or a verifier for another circuit or vkey, so the returned bool vouches for no model. An integrator that does not pin the verifier itself is fooled.",
+    "confidence": "M",
+    "related": [
+      "contracts/AttestData.sol::DataAttestationMulti.verifyWithDataAttestation"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F2"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "contracts/AttestData.sol",
+    "consumer_function": "verifyWithDataAttestation",
+    "effect": "returns verification bool (DataAttestationSingle)",
+    "unbound_value": "proof's KZG commitments (polycommit inputs or the model's fixed commitments)",
+    "explanation": "Sibling variant check: DataAttestationMulti calls checkKzgCommits(encoded) against COMMITMENT_KZG, but DataAttestationSingle neither inherits SwapProofCommitments nor performs the check. The proof's committed prefix is therefore free for the prover on this variant.",
+    "confidence": "M",
+    "related": [
+      "contracts/AttestData.sol::DataAttestationMulti.verifyWithDataAttestation",
+      "contracts/AttestData.sol::SwapProofCommitments.checkKzgCommits"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F3"
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "contracts/AttestData.sol",
+    "consumer_function": "getInstancesCalldata",
+    "effect": "data attestation of the instances forwarded to the verifier (DataAttestationSingle and DataAttestationMulti)",
+    "unbound_value": "instances array attested on-chain vs the instances array the verifier decodes, for the verifyProof(address,bytes,uint256[]) layout used with Halo2VerifierReusable",
+    "explanation": "`eq(funcSig, 0xaf83a18d)` compares a raw 32-byte calldataload word with a right-aligned literal and is never true, so the reusable-verifier layout is parsed as the plain one. The contract reads head word 1 (the proof offset, hence the proof's length and bytes) as the instances, while the verifier decodes word 2. The repo's own flow (src/eth.rs:918-956) produces this layout. In Single the attestation then compares nothing. In Multi an attacker can place decoy words past the proof end when instanceOffset+counter exceeds the proof's word count.",
+    "confidence": "H",
+    "related": [
+      "contracts/AttestData.sol::DataAttestationSingle.verifyWithDataAttestation",
+      "contracts/AttestData.sol::DataAttestationMulti.verifyWithDataAttestation",
+      "contracts/AttestData.sol::SwapProofCommitments.checkKzgCommits",
+      "src/eth.rs::verify_proof_with_data_attestation"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F4"
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "contracts/AttestData.sol",
+    "consumer_function": "verifyWithDataAttestation",
+    "effect": "returns the verifier's bool for integrators to act on (DataAttestationSingle)",
+    "unbound_value": "instances array attested on-chain vs the instances array the verifier decodes, for the verifyProof(address,bytes,uint256[]) layout",
+    "explanation": "DataAttestationSingle.verifyWithDataAttestation passes getInstancesCalldata(encoded) to attestData and forwards the same bytes to the verifier. With the reusable-verifier layout the parsed array is the proof's length and bytes, not the array the verifier uses, so attestData finds no match, compares nothing, and the call returns true with no on-chain data check.",
+    "confidence": "H",
+    "related": [
+      "contracts/AttestData.sol::LoadInstances.getInstancesCalldata",
+      "contracts/AttestData.sol::DataAttestationSingle.attestData"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F4"
+  },
+  {
+    "pattern": "P4",
+    "consumer_file": "contracts/AttestData.sol",
+    "consumer_function": "verifyWithDataAttestation",
+    "effect": "returns the verifier's bool (DataAttestationSingle)",
+    "unbound_value": "canonical form (<ORDER) of the instances that are not compared with on-chain data",
+    "explanation": "The contract documents that every instance must be strictly less than ORDER, but verifyWithDataAttestation never range-checks the raw uint256 instances it forwards. Instances outside the attested window can be n or n+ORDER if the generated verifier reduces mod r. A consumer that reads those instances from the same calldata sees a different value than the proof fixes.",
+    "confidence": "M",
+    "related": [
+      "contracts/AttestData.sol::DataAttestationMulti.verifyWithDataAttestation",
+      "contracts/AttestData.sol::LoadInstances.getInstancesCalldata"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F6"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/circuit/modules/polycommit.rs",
+    "consumer_function": "HashCircuit",
+    "effect": "the commitment to the private data is exposed only inside the proof bytes. The returned verification bool is acted on by integrators.",
+    "unbound_value": "the polycommit advice-column commitment to the private data (no instance exposed, instance_increment 0)",
+    "explanation": "PolyCommitChip.layout exposes no public instance, and the commitment is an unblinded advice commitment inside the proof bytes. A prover can therefore supply a proof with any committed data unless the consumer compares the proof prefix to a trusted commitment. DataAttestationMulti does so via checkKzgCommits, but DataAttestationSingle has no such check, and fix_da_multi_sol removes it when the commitment bytes are empty. The statement then does not fix which private data the verified output corresponds to.",
+    "confidence": "M",
+    "related": [
+      "contracts/AttestData.sol::DataAttestationMulti.verifyWithDataAttestation",
+      "contracts/AttestData.sol::SwapProofCommitments.checkKzgCommits",
+      "contracts/AttestData.sol::DataAttestationSingle.verifyWithDataAttestation"
+    ],
+    "source": "nodrop",
+    "location_role": "primary",
+    "finding_id": "F3"
+  },
+  {
+    "pattern": "OTHER",
+    "consumer_file": "src/circuit/modules/poseidon.rs",
+    "consumer_function": "HashCircuit",
+    "effect": "the Poseidon digest is used as a public commitment that fixes the tensor for the consumer",
+    "unbound_value": "tensor length and trailing-zero count (not covered by the tree hash, chunks padded with constant zero_val at poseidon.rs:316-320)",
+    "explanation": "The tree hash covers every element in order but contains no length tag, so a tensor and the same tensor extended with trailing zeros hash identically. A prover using a different circuit or shape that pads to the same chunks can produce the same digest, so the digest does not uniquely fix the tensor. This is exploitable when the verifier or vkey is not pinned, which is the case for the unpinned verifier address already reported.",
+    "confidence": "L",
+    "related": [
+      "src/graph/mod.rs::GraphCircuit"
+    ],
+    "source": "nodrop",
+    "location_role": "primary",
+    "finding_id": "F8"
+  }
+]

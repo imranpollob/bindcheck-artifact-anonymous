@@ -1,0 +1,109 @@
+[
+  {
+    "pattern": "P2",
+    "consumer_file": "src/lightclient/LightClient.sol",
+    "consumer_function": "zkLightClientStep",
+    "effect": "Builds the step public input that gates storing headers, executionStateRoots and head (step) and the next sync committee poseidon (rotate). TargetAMB trusts those values to execute cross-chain messages.",
+    "unbound_value": "BLS signing domain (fork version and genesis validators root) and chain identity used by the step circuit",
+    "explanation": "The step public hash covers only attestedSlot, finalizedSlot, finalizedHeaderRoot, participation, executionStateRoot and the stored committee poseidon (LightClient.sol:146-157). The domain and fork version are not committed, and the immutables GENESIS_VALIDATORS_ROOT and SOURCE_CHAIN_ID are stored but never passed to the verifier or compared. SSZ.computeDomain exists but is never called. Only the committee poseidon pins the signers, so the domain the signatures were made under is left to the circuit's private inputs, and the circuit is not in the repo.",
+    "confidence": "M",
+    "related": [
+      "src/lightclient/LightClient.sol::processStep",
+      "src/lightclient/LightClient.sol::step",
+      "src/lightclient/LightClient.sol::rotate",
+      "src/lightclient/LightClient.sol::constructor",
+      "src/libraries/SimpleSerialize.sol::computeDomain"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/lightclient/LightClient.sol",
+    "consumer_function": "step",
+    "effect": "Writes head, headers[finalizedSlot], executionStateRoots[finalizedSlot] and timestamps[finalizedSlot] after verifying the step proof.",
+    "unbound_value": "BLS signing domain (fork version and genesis validators root) and chain identity behind the accepted step proof",
+    "explanation": "step acts on the step proof result, but neither the statement nor this function ties the proof to the signing domain or chain the light client is meant to follow. GENESIS_VALIDATORS_ROOT is stored in the contract and never compared. The stored header and execution root are then used by TargetAMB to execute messages.",
+    "confidence": "M",
+    "related": [
+      "src/lightclient/LightClient.sol::zkLightClientStep",
+      "src/lightclient/LightClient.sol::processStep",
+      "src/lightclient/LightClient.sol::setSlotRoots",
+      "src/amb/TargetAMB.sol::executeMessageFromLog"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/lightclient/LightClient.sol",
+    "consumer_function": "rotate",
+    "effect": "Writes syncCommitteePoseidons[nextPeriod] after verifying the step proof (through processStep) and the rotate proof.",
+    "unbound_value": "BLS signing domain (fork version and genesis validators root) and chain identity behind the step proof that authorizes the rotation",
+    "explanation": "rotate relies on the same step statement, which has no domain or chain identity and is never compared with the stored GENESIS_VALIDATORS_ROOT. A committee accepted under a domain the contract does not pin becomes the trusted signer set for the next period, which lets later step proofs pass.",
+    "confidence": "M",
+    "related": [
+      "src/lightclient/LightClient.sol::zkLightClientStep",
+      "src/lightclient/LightClient.sol::processStep",
+      "src/lightclient/LightClient.sol::setSyncCommitteePoseidon"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P3",
+    "consumer_file": "src/amb/TargetAMB.sol",
+    "consumer_function": "_executeMessage",
+    "effect": "Marks messageStatus[messageRoot] as EXECUTION_FAILED after a handler call that failed for any reason, which makes the message permanently unexecutable.",
+    "unbound_value": "gas forwarded to the recipient call and the resulting call outcome, chosen by the transaction submitter and not fixed by the proven message",
+    "explanation": "Anyone who sees a proven message (the SentMessage log is public) can submit it first with a gas limit that makes the handler call fail while leaving enough gas for the status write. The status is terminal, so the real sender's message can never be executed and any bridged value or action is lost. Nothing in the message root, proof or source log fixes the gas or the success of the call.",
+    "confidence": "M",
+    "related": [
+      "src/amb/TargetAMB.sol::executeMessage",
+      "src/amb/TargetAMB.sol::executeMessageFromLog",
+      "src/amb/TargetAMB.sol::_checkPreconditions"
+    ],
+    "source": "nodrop",
+    "location_role": "primary",
+    "finding_id": "F3"
+  },
+  {
+    "pattern": "P3",
+    "consumer_file": "src/amb/TargetAMB.sol",
+    "consumer_function": "executeMessage",
+    "effect": "Marks messageStatus[messageRoot] as EXECUTION_FAILED after a handler call that failed for any reason, which makes the message permanently unexecutable.",
+    "unbound_value": "gas forwarded to the recipient call and the resulting call outcome, chosen by the transaction submitter and not fixed by the proven message",
+    "explanation": "Anyone who sees a proven message (the SentMessage log is public) can submit it first with a gas limit that makes the handler call fail while leaving enough gas for the status write. The status is terminal, so the real sender's message can never be executed and any bridged value or action is lost. Nothing in the message root, proof or source log fixes the gas or the success of the call.",
+    "confidence": "M",
+    "related": [
+      "src/amb/TargetAMB.sol::_executeMessage",
+      "src/amb/TargetAMB.sol::executeMessageFromLog",
+      "src/amb/TargetAMB.sol::_checkPreconditions"
+    ],
+    "source": "expand",
+    "location_role": "consumer",
+    "finding_id": "F3",
+    "parent_source": "nodrop"
+  },
+  {
+    "pattern": "P3",
+    "consumer_file": "src/amb/TargetAMB.sol",
+    "consumer_function": "executeMessageFromLog",
+    "effect": "Marks messageStatus[messageRoot] as EXECUTION_FAILED after a handler call that failed for any reason, which makes the message permanently unexecutable.",
+    "unbound_value": "gas forwarded to the recipient call and the resulting call outcome, chosen by the transaction submitter and not fixed by the proven message",
+    "explanation": "Anyone who sees a proven message (the SentMessage log is public) can submit it first with a gas limit that makes the handler call fail while leaving enough gas for the status write. The status is terminal, so the real sender's message can never be executed and any bridged value or action is lost. Nothing in the message root, proof or source log fixes the gas or the success of the call.",
+    "confidence": "M",
+    "related": [
+      "src/amb/TargetAMB.sol::_executeMessage",
+      "src/amb/TargetAMB.sol::executeMessage",
+      "src/amb/TargetAMB.sol::_checkPreconditions"
+    ],
+    "source": "expand",
+    "location_role": "consumer",
+    "finding_id": "F3",
+    "parent_source": "nodrop"
+  }
+]

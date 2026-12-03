@@ -1,0 +1,94 @@
+[
+  {
+    "pattern": "P1",
+    "consumer_file": "contracts/AttestData.sol",
+    "consumer_function": "attestData",
+    "effect": "data-attestation result gating the verification bool (DataAttestationSingle)",
+    "unbound_value": "on-chain data x[0..n] vs proof instances (alignment offset and tail)",
+    "explanation": "In DataAttestationSingle.attestData the caller-supplied instances choose `_offset` by scanning for x[0] (lines 373-379). If x[0] matches nowhere in the window, `_offset == x.length` and the check loop at 381-388 never runs, so no on-chain value is compared. If it matches at position k, the last k on-chain values are never compared. A valid proof over stale or attacker-chosen inputs passes as attested.",
+    "confidence": "H",
+    "related": [
+      "contracts/AttestData.sol::DataAttestationSingle.verifyWithDataAttestation",
+      "contracts/AttestData.sol::LoadInstances.getInstancesCalldata"
+    ]
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "contracts/AttestData.sol",
+    "consumer_function": "verifyWithDataAttestation",
+    "effect": "returns the verifier's bool for integrators to act on (DataAttestationSingle)",
+    "unbound_value": "on-chain data x[0..n] vs proof instances (alignment offset and tail)",
+    "explanation": "DataAttestationSingle.verifyWithDataAttestation acts on attestData, whose search-based comparison can skip all comparisons or truncate the tail. The function then forwards `encoded` to the verifier and returns its true, so a proof whose public data differs from the current on-chain data is reported as data-attested.",
+    "confidence": "H",
+    "related": [
+      "contracts/AttestData.sol::DataAttestationSingle.attestData",
+      "contracts/AttestData.sol::LoadInstances.getInstancesCalldata"
+    ]
+  },
+  {
+    "pattern": "P4",
+    "consumer_file": "contracts/AttestData.sol",
+    "consumer_function": "verifyWithDataAttestation",
+    "effect": "returns the verifier's bool for integrators to act on (DataAttestationSingle)",
+    "unbound_value": "verifier address (which verifier and vkey the proof is checked against)",
+    "explanation": "`verifier` is a caller argument checked only for code.length>0, and the attestation does not depend on it. An attacker passes a contract that returns true, or a verifier for another circuit or vkey, so the returned bool vouches for no model. An integrator that does not pin the verifier itself is fooled.",
+    "confidence": "M",
+    "related": [
+      "contracts/AttestData.sol::DataAttestationMulti.verifyWithDataAttestation"
+    ]
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "contracts/AttestData.sol",
+    "consumer_function": "verifyWithDataAttestation",
+    "effect": "returns verification bool (DataAttestationSingle)",
+    "unbound_value": "proof's KZG commitments (polycommit inputs or the model's fixed commitments)",
+    "explanation": "Sibling variant check: DataAttestationMulti calls checkKzgCommits(encoded) against COMMITMENT_KZG, but DataAttestationSingle neither inherits SwapProofCommitments nor performs the check. The proof's committed prefix is therefore free for the prover on this variant.",
+    "confidence": "M",
+    "related": [
+      "contracts/AttestData.sol::DataAttestationMulti.verifyWithDataAttestation",
+      "contracts/AttestData.sol::SwapProofCommitments.checkKzgCommits"
+    ]
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "contracts/AttestData.sol",
+    "consumer_function": "getInstancesCalldata",
+    "effect": "data attestation of the instances forwarded to the verifier (DataAttestationSingle and DataAttestationMulti)",
+    "unbound_value": "instances array attested on-chain vs the instances array the verifier decodes, for the verifyProof(address,bytes,uint256[]) layout used with Halo2VerifierReusable",
+    "explanation": "`eq(funcSig, 0xaf83a18d)` compares a raw 32-byte calldataload word with a right-aligned literal and is never true, so the reusable-verifier layout is parsed as the plain one. The contract reads head word 1 (the proof offset, hence the proof's length and bytes) as the instances, while the verifier decodes word 2. The repo's own flow (src/eth.rs:918-956) produces this layout. In Single the attestation then compares nothing. In Multi an attacker can place decoy words past the proof end when instanceOffset+counter exceeds the proof's word count.",
+    "confidence": "H",
+    "related": [
+      "contracts/AttestData.sol::DataAttestationSingle.verifyWithDataAttestation",
+      "contracts/AttestData.sol::DataAttestationMulti.verifyWithDataAttestation",
+      "contracts/AttestData.sol::SwapProofCommitments.checkKzgCommits",
+      "src/eth.rs::verify_proof_with_data_attestation"
+    ]
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "contracts/AttestData.sol",
+    "consumer_function": "verifyWithDataAttestation",
+    "effect": "returns the verifier's bool for integrators to act on (DataAttestationSingle)",
+    "unbound_value": "instances array attested on-chain vs the instances array the verifier decodes, for the verifyProof(address,bytes,uint256[]) layout",
+    "explanation": "DataAttestationSingle.verifyWithDataAttestation passes getInstancesCalldata(encoded) to attestData and forwards the same bytes to the verifier. With the reusable-verifier layout the parsed array is the proof's length and bytes, not the array the verifier uses, so attestData finds no match, compares nothing, and the call returns true with no on-chain data check.",
+    "confidence": "H",
+    "related": [
+      "contracts/AttestData.sol::LoadInstances.getInstancesCalldata",
+      "contracts/AttestData.sol::DataAttestationSingle.attestData"
+    ]
+  },
+  {
+    "pattern": "P4",
+    "consumer_file": "contracts/AttestData.sol",
+    "consumer_function": "verifyWithDataAttestation",
+    "effect": "returns the verifier's bool (DataAttestationSingle)",
+    "unbound_value": "canonical form (<ORDER) of the instances that are not compared with on-chain data",
+    "explanation": "The contract documents that every instance must be strictly less than ORDER, but verifyWithDataAttestation never range-checks the raw uint256 instances it forwards. Instances outside the attested window can be n or n+ORDER if the generated verifier reduces mod r. A consumer that reads those instances from the same calldata sees a different value than the proof fixes.",
+    "confidence": "M",
+    "related": [
+      "contracts/AttestData.sol::DataAttestationMulti.verifyWithDataAttestation",
+      "contracts/AttestData.sol::LoadInstances.getInstancesCalldata"
+    ]
+  }
+]

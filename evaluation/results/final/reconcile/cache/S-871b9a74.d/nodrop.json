@@ -1,0 +1,188 @@
+{
+ "step": "nodrop",
+ "candidates": [
+  {
+   "cand": "L0",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E2",
+    "fn": "ScrollChain.finalizeBatchWithProof",
+    "effect": "verification",
+    "value": "layer2ChainId",
+    "source": "immutable, never read",
+    "verdict": "UNBOUND",
+    "why": "the public input hash is keccak(prev, post, withdraw, dataHash). The immutable layer2ChainId is never used, so no chain or domain is in the statement"
+   }
+  },
+  {
+   "cand": "L1",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E2",
+    "fn": "ScrollChain.finalizeBatchWithProof",
+    "effect": "L1MessageQueue.popCrossDomainMessage",
+    "value": "_l1MessagePopped / numL1Messages per block / skippedBitmap",
+    "source": "batch header built at commit",
+    "verdict": "UNBOUND",
+    "why": "numL1Messages is omitted from the data-hash preimage (ChunkCodec.sol:copyBlockContext copies 58 of 60 bytes) yet drives the pop count. The skipped bitmap is likewise only indirectly constrained (a skipped message simply disappears from the hash list)"
+   }
+  },
+  {
+   "cand": "L2",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E2",
+    "fn": "ScrollChain.finalizeBatchWithProof",
+    "effect": "L1MessageQueue.popCrossDomainMessage",
+    "value": "_startIndex + _count vs messageQueue.length",
+    "source": "batch header (committer-chosen numL1Messages and bitmap)",
+    "verdict": "UNBOUND",
+    "why": "numL1Messages is omitted from the digest and skipped bits never touch the queue, so pendingQueueIndex can be advanced past the queue end with an honest proof. popCrossDomainMessage has no upper-bound check"
+   }
+  },
+  {
+   "cand": "L3",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X1",
+    "fn": "L1BlockContainer.importBlockHeader",
+    "effect": "latestBlockHash pointer and L1 gas oracle write",
+    "value": "latestBlockHash, baseFee",
+    "source": "any imported-parent header",
+    "verdict": "UNBOUND",
+    "why": "there is no requirement that the new height exceeds the latest. Re-importing an older header (parent imported, height consistent) moves latestBlockHash back. With _updateGasPriceOracle=true it also sets the L1 base fee to the old value"
+   }
+  },
+  {
+   "cand": "L4",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X1",
+    "fn": "L1BlockContainer.importBlockHeader",
+    "effect": "stateRoot[blockHash], metadata, latestBlockHash, setL1BaseFee",
+    "value": "stateRoot / baseFee / which chain the header belongs to",
+    "source": "caller-supplied header RLP, hash recomputed by the caller",
+    "verdict": "UNBOUND",
+    "why": "the keccak match and parent chain only prove self-consistency. No consensus proof ties the header to canonical L1, and whitelist defaults to address(0), which opens the function to all callers"
+   }
+  },
+  {
+   "cand": "L5",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X3",
+    "fn": "ScrollChain.importGenesisBatch",
+    "effect": "storage-write finalizedStateRoots[0], withdrawRoots[0], committedBatches[0]",
+    "value": "_withdrawRoot (and _stateRoot)",
+    "source": "caller args",
+    "verdict": "UNBOUND",
+    "why": "anyone can call it once before the owner; the roots are unvalidated and are later trusted by relayMessageWithProof (withdrawRoots[0] with isBatchFinalized(0)) and verifyStateCommitment"
+   }
+  },
+  {
+   "cand": "S6",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "instances[4], instances[5] (target_circuit_final_pair[4], [5])",
+    "consumer_meaning": "the encoded public input hash of the target circuit, which the consumer expects to equal _publicInputHash",
+    "constrained": "no",
+    "how": "RollupVerifier.sol:989-990 copies them straight from the caller-supplied array. Nothing in the library compares them to any bytes32. The first pairing binds the proof to these two values, but not to _publicInputHash, so equality with _publicInputHash must be enforced by the wrapper"
+   }
+  },
+  {
+   "cand": "S7",
+   "kind": "statement-row",
+   "row": {
+    "id": "S2",
+    "public": "AggProof.Instance / FinalPair (coordinator libzkp verify_agg_proof)",
+    "consumer_meaning": "off-chain acceptance of a roller proof for a task",
+    "constrained": "no",
+    "how": "common/libzkp/impl/src/verify.rs verifies only that the proof is valid under the pinned agg vk. It does not compare the instances with the task's expected roots. This is off-chain and the on-chain verifier is authoritative, so exclusion 2 applies and nothing is reported"
+   }
+  },
+  {
+   "cand": "S8",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "statement context: chain ID, domain, finality/anchor policy",
+    "consumer_meaning": "the proof is for this L2 chain and this ScrollChain",
+    "constrained": "no",
+    "how": "layer2ChainId is an immutable that is never read (ScrollChain.sol:42, :87), and the contract's address is not in _publicInputHash (:298). Already warned (P2). Anchoring to the L1 queue is by hashes read at commit time"
+   }
+  },
+  {
+   "cand": "X9",
+   "kind": "excluded-row",
+   "row": {
+    "id": "X3",
+    "fn": "ScrollChain.importGenesisBatch",
+    "effect": "storage-write finalizedStateRoots[0]/withdrawRoots[0]/committedBatches[0]",
+    "value": "_stateRoot, _withdrawRoot, _batchHeader",
+    "source": "caller args",
+    "verdict": "EXCLUDED",
+    "why": "exclusion 8: it is a one-shot, no-proof initializer. A wrong genesis only makes later proofs fail to verify (liveness). It cannot be used to finalize a root"
+   }
+  }
+ ],
+ "warnings": [],
+ "decisions": [
+  {
+   "cand": "L0",
+   "drop_ok": true,
+   "reason": "The final P2 warning at ScrollChain.sol::finalizeBatchWithProof already reports layer2ChainId/domain as absent from _publicInputHash."
+  },
+  {
+   "cand": "L1",
+   "drop_ok": true,
+   "reason": "The final P1 warning at ScrollChain.sol::finalizeBatchWithProof already covers l1MessagePopped, totalL1MessagePopped and skippedL1MessageBitmap driving popCrossDomainMessage. Same value, same location."
+  },
+  {
+   "cand": "L2",
+   "drop_ok": true,
+   "reason": "The pop count and bitmap advancing pendingQueueIndex past the queue end are reported by the final P1 warning at ScrollChain.sol::finalizeBatchWithProof. A final P1 warning at L1MessageQueue.sol::popCrossDomainMessage also describes the missing upper bound."
+  },
+  {
+   "cand": "L3",
+   "drop_ok": true,
+   "reason": "The final P3 warning at L1BlockContainer.sol::importBlockHeader reports the same stale-header latestBlockHash/baseFee overwrite."
+  },
+  {
+   "cand": "L4",
+   "drop_ok": true,
+   "reason": "The final P2 warning at L1BlockContainer.sol::importBlockHeader reports the same stateRoot/baseFee value with no canonical-L1 membership proof."
+  },
+  {
+   "cand": "L5",
+   "drop_ok": true,
+   "reason": "The final P2 warning at ScrollChain.sol::importGenesisBatch reports the same unauthenticated _withdrawRoot/_stateRoot."
+  },
+  {
+   "cand": "S6",
+   "drop_ok": true,
+   "reason": "The final P5 warning at RollupVerifier.sol::verify reports instances[4..5] not being bound to _publicInputHash. Same value, same location."
+  },
+  {
+   "cand": "S7",
+   "drop_ok": true,
+   "reason": "EXCLUSIONS item 2 applies: \"Off-chain clients, watchers, provers, indexers and block producers that skip checks, but cannot make the on-chain verifier accept a wrong statement.\" The coordinator libzkp verify is off-chain and the on-chain verifier is authoritative."
+  },
+  {
+   "cand": "S8",
+   "drop_ok": true,
+   "reason": "The chain ID/domain absence is already reported by the final P2 warning at ScrollChain.sol::finalizeBatchWithProof, which is the file and function this row cites."
+  },
+  {
+   "cand": "X9",
+   "drop_ok": true,
+   "reason": "Exclusion 8 does not apply, because a caller-chosen withdrawRoots[0] can be accepted by relayMessageWithProof, so this is not liveness only. The drop is valid under rule (1): the final P2 warning at ScrollChain.sol::importGenesisBatch already reports the same unbound value at the same location."
+  }
+ ],
+ "info": {
+  "seconds": 16.3,
+  "cost_usd": 0.0755509,
+  "is_error": false
+ },
+ "raw": "{\"decisions\": [{\"cand\": \"L0\", \"drop_ok\": true, \"reason\": \"The final P2 warning at ScrollChain.sol::finalizeBatchWithProof already reports layer2ChainId/domain as absent from _publicInputHash.\"}, {\"cand\": \"L1\", \"drop_ok\": true, \"reason\": \"The final P1 warning at ScrollChain.sol::finalizeBatchWithProof already covers l1MessagePopped, totalL1MessagePopped and skippedL1MessageBitmap driving popCrossDomainMessage. Same value, same location.\"}, {\"cand\": \"L2\", \"drop_ok\": true, \"reason\": \"The pop count and bitmap advancing pendingQueueIndex past the queue end are reported by the final P1 warning at ScrollChain.sol::finalizeBatchWithProof. A final P1 warning at L1MessageQueue.sol::popCrossDomainMessage also describes the missing upper bound.\"}, {\"cand\": \"L3\", \"drop_ok\": true, \"reason\": \"The final P3 warning at L1BlockContainer.sol::importBlockHeader reports the same stale-header latestBlockHash/baseFee overwrite.\"}, {\"cand\": \"L4\", \"drop_ok\": true, \"reason\": \"The final P2 warning at L1BlockContainer.sol::importBlockHeader reports the same stateRoot/baseFee value with no canonical-L1 membership proof.\"}, {\"cand\": \"L5\", \"drop_ok\": true, \"reason\": \"The final P2 warning at ScrollChain.sol::importGenesisBatch reports the same unauthenticated _withdrawRoot/_stateRoot.\"}, {\"cand\": \"S6\", \"drop_ok\": true, \"reason\": \"The final P5 warning at RollupVerifier.sol::verify reports instances[4..5] not being bound to _publicInputHash. Same value, same location.\"}, {\"cand\": \"S7\", \"drop_ok\": true, \"reason\": \"EXCLUSIONS item 2 applies: \\\"Off-chain clients, watchers, provers, indexers and block producers that skip checks, but cannot make the on-chain verifier accept a wrong statement.\\\" The coordinator libzkp verify is off-chain and the on-chain verifier is authoritative.\"}, {\"cand\": \"S8\", \"drop_ok\": true, \"reason\": \"The chain ID/domain absence is already reported by the final P2 warning at ScrollChain.sol::finalizeBatchWithProof, which is the file and function this row cites.\"}, {\"cand\": \"X9\", \"drop_ok\": true, \"reason\": \"Exclusion 8 does not apply, because a caller-chosen withdrawRoots[0] can be accepted by relayMessageWithProof, so this is not liveness only. The drop is valid under rule (1): the final P2 warning at ScrollChain.sol::importGenesisBatch already reports the same unbound value at the same location.\"}], \"warnings\": []}"
+}

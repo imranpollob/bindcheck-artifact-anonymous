@@ -1,0 +1,14 @@
+item,pattern,generic_hit,invariant_hit,invariant_note,wiring
+L013,P5,0,0,no hit (unconfirmed long runs),~25 min (estimate)
+L039,P1,0,0,no hit,0 extra (same harness as L013)
+L040,P5,0,0,no hit,0 extra (same harness)
+L035,P1,0,1,HIT,4 min to first hit (mocks for generated verifier/Poseidon)
+L007,P5,0,0,no hit (semantic mislabel not observable as an effect),5 min
+L020,P3,0,0,no GT hit (other warning: different proposalIndex),0 extra
+L015,P1,0,1,HIT,5 min to harness
+L021,P4,0,0,"no hit, inconclusive (2250 calls, budget far below others)",shared with L015
+L010,P1,0,1,HIT (router+assessor only),5 min
+L042,P4,0,1,HIT,0 extra (same harness as L010)
+L024,P2,0,0,no hit (GT not reachable under honest-statement model),5 min
+L193,P1,0,1,HIT,~15 min incl. dependency pin hunt
+L180,P5,0,0,"no hit, inconclusive (directed permute not flagged)",0 extra (same harness as L193)

@@ -1,0 +1,11 @@
+[
+  {
+    "pattern": "Proof verification skipped because root validity check returns false for valid historical roots",
+    "consumer_file": "src/abstract/WorldIDBridge.sol",
+    "consumer_function": "verifyProof",
+    "effect": "The function only calls semaphoreVerifier.verifyProof when checkValidRoot(root) returns true. Otherwise it returns silently, which tells the caller the proof is valid.",
+    "unbound_value": "proof, signalHash, nullifierHash and externalNullifierHash (all public inputs), plus the identity's membership in the tree",
+    "explanation": "checkValidRoot returns true only when root == _latestRoot. For a non-latest root that is still inside the expiry window, it passes both revert checks and then falls off the end without a return statement. The named return value isValid therefore stays false. verifyProof wraps the Groth16 call in `if (checkValidRoot(root))`, so it skips the verifier for that root and returns without reverting. Callers treat a non-reverting verifyProof as a successful proof. An attacker can pass any recently superseded root, including one still in rootHistory within ROOT_HISTORY_EXPIRY (1 hour by default), with arbitrary or garbage proof, signal hash, nullifier hash and external nullifier. That forges World ID membership, and a fresh nullifier lets them bypass the sybil-resistance and double-signaling protections. The fix is to make checkValidRoot return true at the end, or to call the verifier whenever it does not revert.",
+    "confidence": "high"
+  }
+]

@@ -1,0 +1,248 @@
+{
+ "step": "nodrop",
+ "candidates": [
+  {
+   "cand": "L0",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X1",
+    "fn": "aggregator::Verifier.verify_agg_evm_proof",
+    "effect": "returns bool (the L1 rollup contract is absent)",
+    "value": "batch pi hash (data_hash input)",
+    "source": "prover-chosen L1-message list inside the chunk pi_hash",
+    "verdict": "UNBOUND",
+    "why": "The batch public_input_hash covers each chunk's data_hash. The PI circuit does not force the L1-message list inside data_hash to be complete, so the batch hash does not fix which L1 messages were executed."
+   }
+  },
+  {
+   "cand": "L1",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X1",
+    "fn": "aggregator::Verifier.verify_agg_evm_proof",
+    "effect": "returns bool",
+    "value": "L1-message completeness inside data_hash",
+    "source": "PiCircuit",
+    "verdict": "UNBOUND",
+    "why": "Unchanged from the open warning at pi_circuit.rs::new."
+   }
+  },
+  {
+   "cand": "L2",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X1",
+    "fn": "aggregator::Verifier.verify_agg_evm_proof",
+    "effect": "returns bool",
+    "value": "prev_state_root (public via batch hash)",
+    "source": "state circuit Start-row cell",
+    "verdict": "UNBOUND",
+    "why": "The state circuit does not chain old_root and new_root across access groups, so the chunk's start_state_root is not tied to the MPT updates (see the state_circuit warning)."
+   }
+  },
+  {
+   "cand": "L3",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X1",
+    "fn": "aggregator::Verifier.verify_agg_evm_proof",
+    "effect": "returns bool; post_state_root, withdraw_root and the executed L1 message set are decided by the accepted proof",
+    "value": "L1-message set / prev_state_root / blob",
+    "source": "PiCircuit, StateCircuit, BlobData",
+    "verdict": "UNBOUND",
+    "why": "Three unbound values: the L1-message set (data_hash completeness), prev_state_root (state-root chain), and the blob commitment inside z."
+   }
+  },
+  {
+   "cand": "L4",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X3",
+    "fn": "PublicData.pi_bytes / TxCircuit total_l1_popped_before",
+    "effect": "chunk pi_hash",
+    "value": "start_l1_queue_index",
+    "source": "prover witness (block.start_l1_queue_index)",
+    "verdict": "UNBOUND",
+    "why": "It is omitted from the pi digest but read by get_num_all_txs and by the tx circuit's total_l1_popped_before. There is no tie to a public value or to the previous chunk."
+   }
+  },
+  {
+   "cand": "S5",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "z, y inside the batch pi hash (blob challenge and evaluation)",
+    "consumer_meaning": "z and y bind the posted blob (versioned hash) to the proven data",
+    "constrained": "no",
+    "how": "This replaces my earlier 'yes'. circuit.rs:447-485 and barycentric.rs correctly tie y to the blob bytes at z, and z to the digest of the preimage. That preimage (blob.rs:164-180 get_challenge_digest_preimage) is metadata_digest || chunk digests with no blob commitment or versioned hash. The commitment is absent from the batch pi hash (batch.rs:105-125) too, so the proof does not fix which blob is posted."
+   }
+  },
+  {
+   "cand": "S6",
+   "kind": "statement-row",
+   "row": {
+    "id": "S2",
+    "public": "data_hash (inside pi_hash): L1-message hash rows",
+    "consumer_meaning": "hashes of every executed L1 message in the chunk, in queue order",
+    "constrained": "no",
+    "how": "The only link is the one-way lookup \"tx.hash (L1Msg)\" at pi_circuit.rs:610-630. It checks that each non-padding rpi row is some L1 tx hash in the tx table. Nothing forces every L1 tx in the tx table to appear, or forbids duplicates. is_rpi_padding is a prover witness (monotone and boolean only), so the prover chooses how many rows enter data_hash."
+   }
+  },
+  {
+   "cand": "S7",
+   "kind": "statement-row",
+   "row": {
+    "id": "S2",
+    "public": "start_l1_queue_index (omitted from pi_hash, read by the circuit)",
+    "consumer_meaning": "queue index of the first L1 message popped by the chunk, i.e. the chunk's L1 queue offset (continuity with the previous chunk's end)",
+    "constrained": "no",
+    "how": "pi_circuit.rs:219-230 pi_bytes omits it. It is used in PublicData::get_num_all_txs (:105) and as the tx circuit's total_l1_popped_before witness (tx_circuit.rs:3736-3737; gate :1089-1100). Nothing ties it to a public value or to the previous chunk."
+   }
+  },
+  {
+   "cand": "P8",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "mode/path parity: AggregationCircuit vs the disable_proof_aggregation build",
+    "consumer_meaning": "inner snarks are verified and tied to the PI hashes",
+    "constrained": "partial",
+    "how": "Under #[cfg(feature = \"disable_proof_aggregation\")], circuit.rs:169-202, 358-400 and 406-412 skip aggregate(), the 'pi checks' region and the accumulator constrain_instance. That leaves the batch hash unlinked to the inner snarks and the accumulator unconstrained. Only aggregator/Cargo.toml:39 declares the feature. Nothing in the workspace enables it and default=[]. It is test-only and produces a different vk. I considered it and I am not reporting it. This is a judgement, not a proof that the build is safe."
+   }
+  },
+  {
+   "cand": "S9",
+   "kind": "statement-row",
+   "row": {
+    "id": "S2",
+    "public": "order and pairing: L1 hash rows",
+    "consumer_meaning": "L1 hashes in queue order",
+    "constrained": "no",
+    "how": "The 'tx.hash (L1Msg)' lookup (pi_circuit.rs:610-630) is order-free and one-way, so the order and multiplicity of the rows are prover-chosen. This is the same root cause as the open warning and is not a separate one."
+   }
+  },
+  {
+   "cand": "S10",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "absent context in the public values (source anchor, policy, domain)",
+    "consumer_meaning": "what an L1 consumer would have to rely on",
+    "constrained": "no",
+    "how": "The public values carry the 12 accumulator limbs and the 32-byte batch pi hash only. The statement does not contain parent batch hash or index, L1 queue start or end (popped count), skip bitmap, blob versioned hash or commitment, or vk or program id. L1 context is bound only indirectly: block num_txs and listed L1 hashes sit inside data_hash, and the blob is bound only through z=H(data). The L1 contract is absent from the repo, so I report only the one value that a circuit reads (start_l1_queue_index)."
+   }
+  },
+  {
+   "cand": "S11",
+   "kind": "statement-row",
+   "row": {
+    "id": "S8",
+    "public": "start_state_root (export: Start-row state_root cell)",
+    "consumer_meaning": "the chunk's prev_state_root (pi_bytes), which L1 compares with the finalized root",
+    "constrained": "no",
+    "how": "Re-opened state_circuit/constraint_builder.rs. state_root is constrained only by (a) Start, Memory, Stack, access-list, TxRefund, CallContext, TxLog and TxReceipt rows being equal to the previous row's root (:192-197, 234, 273, 350, 376, 400, 482, 501, 517) and (b) the last-access MPT lookups on Account and AccountStorage (:308-323, 441-456), which use (state_root_prev, state_root) of the last-access row only. No constraint ties the first row of an access group, or the non-last rows of a multi-row group, to the previous group's new root. Start rows therefore link to the first update's old_root only when the first Account or AccountStorage group has exactly one row. The Grep of state_circuit/ outside constraint_builder.rs found no other state_root gate. Chaining of consecutive updates would have to come from the external mpt_circuits crate (zktrie/Cargo.toml:11, not vendored). Even then nothing links the PI's start root to the first update's old_root."
+   }
+  },
+  {
+   "cand": "S12",
+   "kind": "statement-row",
+   "row": {
+    "id": "S2",
+    "public": "L1-message queue indices (tx nonce) inside num_all_txs",
+    "consumer_meaning": "the executed L1 messages have strictly increasing queue indices, and num_all_txs counts executed plus skipped messages",
+    "constrained": "no",
+    "how": "tx_circuit.rs:1085-1175 accumulates num_all_txs_acc += queue_index - total_l1_popped_before + 1 in the field, and sets total_l1_popped' = queue_index + 1. There is no comparison, range check or lookup on queue_index - total_l1_popped_before, so the increment can be zero or negative (it wraps mod p). A repeated queue index adds exactly 0. The value is then looked up against the committed 16-bit NumAllTxs in the block table (:1196-1210), so a duplicate or out-of-order L1 tx can leave the committed count unchanged."
+   }
+  },
+  {
+   "cand": "S13",
+   "kind": "statement-row",
+   "row": {
+    "id": "S2",
+    "public": "data_hash: L1-message hashes",
+    "consumer_meaning": "every executed L1 tx appears exactly once, in queue order",
+    "constrained": "no",
+    "how": "Unchanged. The lookup is one-way (pi_circuit.rs:610-630), is_rpi_padding is a witness gate, and an extra L1 tx with queue_index = popped-1 adds 0 to num_all_txs (tx_circuit.rs:1085-1175) while begin_tx.rs:146-156 skips the L1 nonce check."
+   }
+  }
+ ],
+ "warnings": [],
+ "decisions": [
+  {
+   "cand": "L0",
+   "drop_ok": true,
+   "reason": "verify_agg_evm_proof only returns a bool and acts on nothing itself. The unbound value, L1-message completeness inside data_hash, is already reported at its definition by the final P1 warning at zkevm-circuits/src/pi_circuit.rs::new."
+  },
+  {
+   "cand": "L1",
+   "drop_ok": true,
+   "reason": "Same value as the final P1 warning at pi_circuit.rs::new (the row says 'Unchanged from the open warning'). The wrapper has no effect of its own."
+  },
+  {
+   "cand": "L2",
+   "drop_ok": true,
+   "reason": "prev_state_root through the state circuit Start row is already reported by the final P2 warning at state_circuit/constraint_builder.rs::build_general_constraints, the definition."
+  },
+  {
+   "cand": "L3",
+   "drop_ok": true,
+   "reason": "This row bundles three values, and each has a final warning at its definition: the L1-message set at pi_circuit.rs::new, prev_state_root at constraint_builder.rs::build_general_constraints, and the blob commitment at blob.rs::get_challenge_digest_preimage and blob_data.rs::assign."
+  },
+  {
+   "cand": "L4",
+   "drop_ok": true,
+   "reason": "start_l1_queue_index is omitted from the digest but read by get_num_all_txs and the tx circuit. The final P2 warning at zkevm-circuits/src/pi_circuit.rs::pi_bytes reports the same value at the same location."
+  },
+  {
+   "cand": "S5",
+   "drop_ok": true,
+   "reason": "The blob commitment or versioned hash is absent from the z preimage. The final warnings at aggregator/src/blob.rs::get_challenge_digest_preimage and aggregator/src/aggregation/blob_data.rs::assign report this at the preimage definitions the row cites."
+  },
+  {
+   "cand": "S6",
+   "drop_ok": true,
+   "reason": "The one-way tx.hash (L1Msg) lookup and the witness is_rpi_padding are exactly what the final P1 warning at pi_circuit.rs::new reports."
+  },
+  {
+   "cand": "S7",
+   "drop_ok": true,
+   "reason": "start_l1_queue_index omitted from pi_bytes but read by the circuit. The final P2 warning at pi_circuit.rs::pi_bytes reports it at the same location."
+  },
+  {
+   "cand": "P8",
+   "drop_ok": true,
+   "reason": "The disable_proof_aggregation feature is declared only in aggregator/Cargo.toml:39, nothing enables it, and default=[]. It produces a different vk. A proof from that build would not verify against the production verifier key, so the attack only makes verification fail, and the row names no concrete attacker action that keeps a valid proof."
+  },
+  {
+   "cand": "S9",
+   "drop_ok": true,
+   "reason": "The order-free, one-way L1 hash lookup has the same root cause as the final P1 warning at pi_circuit.rs::new, at the same function."
+  },
+  {
+   "cand": "S10",
+   "drop_ok": true,
+   "reason": "The row itself names no concrete attacker action. It lists absent context in general. The values a circuit reads or acts on, start_l1_queue_index and the blob versioned hash, are already final warnings at pi_bytes, get_challenge_digest_preimage and assign. The L1 queue start/end and skip bitmap are covered by the pi_circuit.rs::new and tx_circuit.rs::new warnings. No other value has an attacker path."
+  },
+  {
+   "cand": "S11",
+   "drop_ok": true,
+   "reason": "start_state_root not tied to the first MPT update's old_root is the final P2 warning at state_circuit/constraint_builder.rs::build_general_constraints, the same primary location."
+  },
+  {
+   "cand": "S12",
+   "drop_ok": true,
+   "reason": "Missing comparison or range check on queue_index - total_l1_popped_before in the num_all_txs accumulator is the final P3 warning at zkevm-circuits/src/tx_circuit.rs::new, the same location."
+  },
+  {
+   "cand": "S13",
+   "drop_ok": true,
+   "reason": "Unchanged from the final P1 warning at pi_circuit.rs::new. It describes the same extra L1 tx with queue_index = popped-1, adding 0 to num_all_txs, with the begin_tx nonce check skipped."
+  }
+ ],
+ "info": {
+  "seconds": 30.7,
+  "cost_usd": 0.0970009,
+  "is_error": false
+ },
+ "raw": "{\"decisions\": [{\"cand\": \"L0\", \"drop_ok\": true, \"reason\": \"verify_agg_evm_proof only returns a bool and acts on nothing itself. The unbound value, L1-message completeness inside data_hash, is already reported at its definition by the final P1 warning at zkevm-circuits/src/pi_circuit.rs::new.\"}, {\"cand\": \"L1\", \"drop_ok\": true, \"reason\": \"Same value as the final P1 warning at pi_circuit.rs::new (the row says 'Unchanged from the open warning'). The wrapper has no effect of its own.\"}, {\"cand\": \"L2\", \"drop_ok\": true, \"reason\": \"prev_state_root through the state circuit Start row is already reported by the final P2 warning at state_circuit/constraint_builder.rs::build_general_constraints, the definition.\"}, {\"cand\": \"L3\", \"drop_ok\": true, \"reason\": \"This row bundles three values, and each has a final warning at its definition: the L1-message set at pi_circuit.rs::new, prev_state_root at constraint_builder.rs::build_general_constraints, and the blob commitment at blob.rs::get_challenge_digest_preimage and blob_data.rs::assign.\"}, {\"cand\": \"L4\", \"drop_ok\": true, \"reason\": \"start_l1_queue_index is omitted from the digest but read by get_num_all_txs and the tx circuit. The final P2 warning at zkevm-circuits/src/pi_circuit.rs::pi_bytes reports the same value at the same location.\"}, {\"cand\": \"S5\", \"drop_ok\": true, \"reason\": \"The blob commitment or versioned hash is absent from the z preimage. The final warnings at aggregator/src/blob.rs::get_challenge_digest_preimage and aggregator/src/aggregation/blob_data.rs::assign report this at the preimage definitions the row cites.\"}, {\"cand\": \"S6\", \"drop_ok\": true, \"reason\": \"The one-way tx.hash (L1Msg) lookup and the witness is_rpi_padding are exactly what the final P1 warning at pi_circuit.rs::new reports.\"}, {\"cand\": \"S7\", \"drop_ok\": true, \"reason\": \"start_l1_queue_index omitted from pi_bytes but read by the circuit. The final P2 warning at pi_circuit.rs::pi_bytes reports it at the same location.\"}, {\"cand\": \"P8\", \"drop_ok\": true, \"reason\": \"The disable_proof_aggregation feature is declared only in aggregator/Cargo.toml:39, nothing enables it, and default=[]. It produces a different vk. A proof from that build would not verify against the production verifier key, so the attack only makes verification fail, and the row names no concrete attacker action that keeps a valid proof.\"}, {\"cand\": \"S9\", \"drop_ok\": true, \"reason\": \"The order-free, one-way L1 hash lookup has the same root cause as the final P1 warning at pi_circuit.rs::new, at the same function.\"}, {\"cand\": \"S10\", \"drop_ok\": true, \"reason\": \"The row itself names no concrete attacker action. It lists absent context in general. The values a circuit reads or acts on, start_l1_queue_index and the blob versioned hash, are already final warnings at pi_bytes, get_challenge_digest_preimage and assign. The L1 queue start/end and skip bitmap are covered by the pi_circuit.rs::new and tx_circuit.rs::new warnings. No other value has an attacker path.\"}, {\"cand\": \"S11\", \"drop_ok\": true, \"reason\": \"start_state_root not tied to the first MPT update's old_root is the final P2 warning at state_circuit/constraint_builder.rs::build_general_constraints, the same primary location.\"}, {\"cand\": \"S12\", \"drop_ok\": true, \"reason\": \"Missing comparison or range check on queue_index - total_l1_popped_before in the num_all_txs accumulator is the final P3 warning at zkevm-circuits/src/tx_circuit.rs::new, the same location.\"}, {\"cand\": \"S13\", \"drop_ok\": true, \"reason\": \"Unchanged from the final P1 warning at pi_circuit.rs::new. It describes the same extra L1 tx with queue_index = popped-1, adding 0 to num_all_txs, with the begin_tx nonce check skipped.\"}], \"warnings\": []}"
+}

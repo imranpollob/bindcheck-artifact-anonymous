@@ -1,0 +1,129 @@
+[
+  {
+    "pattern": "P4",
+    "consumer_file": "prover/backend/prover/circuit.go",
+    "consumer_function": "Define",
+    "effect": "proof accepted by the default rollup verifier, which then finalizes blocks (state roots, head, L2->L1 message inbox, L1->L2 status)",
+    "unbound_value": "public input X (the block-data hash) is unconstrained: the only constraint is X^5 == X5 with X5 a private witness",
+    "explanation": "The verifier deployed as ZkEvmV2's default (contracts/contracts/verifiers/PlonkVerifier.sol) has the same vk as this test circuit, whose X is accepted for any value. Anyone who can run MakeProof can therefore prove any hash of block roots, timestamps, txs and logs.",
+    "confidence": "H",
+    "related": [
+      "contracts/contracts/verifiers/PlonkVerifier.sol::Verify",
+      "contracts/contracts/ZkEvmV2.sol::_verifyProof",
+      "contracts/scripts/deployment/deployZkEVM.ts::main",
+      "prover/docker/setup/full/Verifier.sol::Verify"
+    ]
+  },
+  {
+    "pattern": "P4",
+    "consumer_file": "contracts/contracts/ZkEvmV2.sol",
+    "consumer_function": "_verifyProof",
+    "effect": "verifier acceptance gating finalization (stateRootHashes, currentL2BlockNumber, message statuses)",
+    "unbound_value": "the verifier/vkey pinned in verifiers[_proofType] (default = PlonkVerifier with the X^5 test-circuit vk) does not bind input[0] to the block data hash",
+    "explanation": "_verifyProof trusts any proof that Verify accepts for input[0], but the shipped verifier accepts a valid proof for every input, so the locally computed block-data hash gives no assurance. An OPERATOR_ROLE caller can finalize arbitrary block roots and L2->L1 message hashes with a proof for the trivial circuit.",
+    "confidence": "H",
+    "related": [
+      "prover/backend/prover/circuit.go::Define",
+      "contracts/contracts/verifiers/PlonkVerifier.sol::Verify",
+      "contracts/contracts/ZkEvmV2.sol::_finalizeBlocks",
+      "contracts/contracts/ZkEvmV2.sol::finalizeBlocks"
+    ]
+  },
+  {
+    "pattern": "P4",
+    "consumer_file": "contracts/contracts/ZkEvmV2.sol",
+    "consumer_function": "finalizeBlocks",
+    "effect": "storage write stateRootHashes, currentL2BlockNumber, currentTimestamp, message inbox/outbox statuses",
+    "unbound_value": "block roots, timestamps, tx/log contents and L2->L1 message hashes in _blocksData (covered only by the unconstrained public input of the vk's circuit)",
+    "explanation": "finalizeBlocks takes _blocksData and _proof from the caller and effects them after a verification whose vk (the X^5 test circuit) accepts any public input. Messages claimable on L1 and the state root can be chosen freely by whoever submits a trivial proof.",
+    "confidence": "H",
+    "related": [
+      "contracts/contracts/ZkEvmV2.sol::_finalizeBlocks",
+      "contracts/contracts/ZkEvmV2.sol::_verifyProof",
+      "prover/backend/prover/circuit.go::Define"
+    ]
+  },
+  {
+    "pattern": "P4",
+    "consumer_file": "contracts/contracts/ZkEvmV2.sol",
+    "consumer_function": "_finalizeBlocks",
+    "effect": "stateRootHashes[n+1] and currentL2BlockNumber written from calldata, which later finalizeBlocks calls compare their parent root against",
+    "unbound_value": "blockRootHash per block and the new head (stored roots that seed all later statements)",
+    "explanation": "The roots and head are written before the proof is checked and kept if Verify returns true, but the shipped verifier accepts any public input and ignores the pairing result. A forged proof plants an arbitrary head that honest finalization (parent-root check at line 121) can no longer match.",
+    "confidence": "H",
+    "related": [
+      "contracts/contracts/ZkEvmV2.sol::finalizeBlocks",
+      "contracts/contracts/ZkEvmV2.sol::_verifyProof",
+      "contracts/contracts/verifiers/PlonkVerifier.sol::Verify"
+    ]
+  },
+  {
+    "pattern": "P4",
+    "consumer_file": "contracts/contracts/verifiers/PlonkVerifier.sol",
+    "consumer_function": "Verify",
+    "effect": "verifier return value gates ZkEvmV2 finalization (state roots, block head, L2->L1 inbox, L1->L2 outbox status)",
+    "unbound_value": "the pairing check result: the precompile 0x08 output at memory 0x00 is never read, only the call success flag is ANDed into the result",
+    "explanation": "Verify returns true whenever the ec precompile calls succeed and a scalar equation holds, and the prover supplies the scalars (zeta is fixed before the claimed evaluations), so a forger picks any public input and the opening is never checked. Any operator can therefore finalize arbitrary block data with a fabricated proof, regardless of which circuit the vk describes.",
+    "confidence": "H",
+    "related": [
+      "contracts/contracts/ZkEvmV2.sol::_verifyProof",
+      "prover/docker/setup/full/Verifier.sol::Verify",
+      "prover/docker/setup/light/Verifier.sol::Verify"
+    ]
+  },
+  {
+    "pattern": "P4",
+    "consumer_file": "contracts/contracts/ZkEvmV2.sol",
+    "consumer_function": "_verifyProof",
+    "effect": "emit BlocksVerificationDone and keep the state writes made before verification (stateRootHashes, currentL2BlockNumber, currentTimestamp, message statuses)",
+    "unbound_value": "verification result from verifiers[_proofType].Verify, which does not enforce the pairing check",
+    "explanation": "The consumer treats success == true as proof that input[0] is backed by a valid proof, but the default PlonkVerifier ignores the final pairing result. A forged proof therefore passes and the state written in _finalizeBlocks stays.",
+    "confidence": "H",
+    "related": [
+      "contracts/contracts/verifiers/PlonkVerifier.sol::Verify",
+      "contracts/contracts/ZkEvmV2.sol::_finalizeBlocks",
+      "contracts/contracts/ZkEvmV2.sol::finalizeBlocks"
+    ]
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "contracts/contracts/ZkEvmV2.sol",
+    "consumer_function": "_finalizeBlocks",
+    "effect": "stateRootHashes/currentL2BlockNumber writes and L2->L1 message hashes added to the inbox, plus L1->L2 outbox marked received",
+    "unbound_value": "deployment domain: chain ID and address(this) (and the L2 message-service address) are not part of the public-input hash",
+    "explanation": "The proven hash covers only block hashes, first block number, timestamps and roots. A proof built for one deployment is valid on any other ZkEvmV2 using the same verifier and the same parent root and block number (testnet/mainnet clone, redeploy, migration), where it credits the same L2->L1 messages again.",
+    "confidence": "M",
+    "related": [
+      "contracts/contracts/ZkEvmV2.sol::finalizeBlocks",
+      "contracts/contracts/ZkEvmV2.sol::_verifyProof"
+    ]
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "contracts/contracts/ZkEvmV2.sol",
+    "consumer_function": "_processBlockTransactions",
+    "effect": "outboxL1L2MessageStatus[messageHash] = OUTBOX_STATUS_RECEIVED (L1->L2 messages marked delivered)",
+    "unbound_value": "identity of the anchoring transaction: the tx at batchReceptionIndices[i], its sender, to-address and selector",
+    "explanation": "The contract RLP-decodes the calldata of whichever caller-chosen tx the index points to and treats its bytes32[] tail as received message hashes, without checking to/from/selector (Codec.sol says the check must be done beforehand). The only binding is the proof, and the shipped verifier accepts the trivial X^5 circuit and ignores the pairing result, so arbitrary txs can mark sent messages as received.",
+    "confidence": "M",
+    "related": [
+      "contracts/contracts/messageService/lib/Codec.sol::_extractXDomainAddHashes",
+      "contracts/contracts/messageService/lib/TransactionDecoder.sol::decodeTransaction",
+      "contracts/contracts/ZkEvmV2.sol::finalizeBlocks"
+    ]
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "contracts/contracts/ZkEvmV2.sol",
+    "consumer_function": "_processBlockLogs",
+    "effect": "inboxL2L1MessageStatus[messageHash] = INBOX_STATUS_RECEIVED (messages become claimable on L1 and paid out by L1MessageService.claimMessage)",
+    "unbound_value": "origin of each log: emitter address and event type are not checked, and messageHash is read by abi.decode from caller-supplied bytes",
+    "explanation": "Any log bytes that abi.decode as the 7-tuple yield a messageHash that is registered as claimable, with no check on L1 that the log came from the L2 message service. Only the proof could fix this, and the shipped verifier accepts the test circuit and ignores the pairing result, so a crafted log creates a claimable message whose recipient and amount the attacker chose (loss capped per period by the rate limiter).",
+    "confidence": "M",
+    "related": [
+      "contracts/contracts/messageService/l1/L1MessageManager.sol::_addL2L1MessageHash",
+      "contracts/contracts/messageService/l1/L1MessageService.sol::claimMessage",
+      "contracts/contracts/ZkEvmV2.sol::finalizeBlocks"
+    ]
+  }
+]

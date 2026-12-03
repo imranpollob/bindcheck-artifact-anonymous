@@ -1,0 +1,14 @@
+Audit this ZK application for vulnerabilities where a value the contract acts on is not bound by the zero-knowledge proof.
+
+The application source is in the current directory (read-only). Explore it with the tools you have. You have a time budget of about 36 minutes; finish and answer before then.
+
+Final answer: output ONLY a JSON list (no prose, no markdown fence). Each element is one warning with exactly these keys:
+- "pattern": short label for the vulnerability pattern
+- "consumer_file": path of the file containing the code that acts on the unbound value (the consumer)
+- "consumer_function": name of the function (or template/circuit) in that file
+- "effect": what the consumer does with the value (the action taken)
+- "unbound_value": the value that the proof does not bind
+- "explanation": why the proof does not bind it and how it can be abused
+- "confidence": "low", "medium" or "high"
+
+If you find no such vulnerability, output [].

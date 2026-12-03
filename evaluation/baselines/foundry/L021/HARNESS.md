@@ -1,0 +1,1 @@
+(L021 shares the L015 harness; see ../L015/test/Harness.t.sol.) OZ 4.9.2 matches package.json; forge-std is an unpinned HEAD clone (deviation, test lib only). Fixed-run cap: 1200 s -> exit 124, no violation printed ("timeout, no hit").

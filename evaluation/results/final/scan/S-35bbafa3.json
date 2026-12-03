@@ -1,0 +1,125 @@
+[
+  {
+    "pattern": "P2",
+    "consumer_file": "contracts/contracts/IdentityVerificationHubImplV2.sol",
+    "consumer_function": "_basicVerification",
+    "effect": "verified disclose output, including OFAC non-membership result bits, is delivered to the consumer callback",
+    "unbound_value": "ofac_passportno_smt_root, ofac_namedob_smt_root, ofac_nameyob_smt_root (pubSignals[16..18])",
+    "explanation": "The disclose circuits take the three OFAC SMT roots as public inputs and compute the OFAC result against whatever root the prover supplies (utils/passport/disclose/disclose.circom:77-100). The V2 hub never compares them to the registry's stored OFAC roots, although V1 does through checkOfacRoots. A prover can use a self-built SMT that does not contain their name or passport number and pass any OFAC-enabled config.",
+    "confidence": "H",
+    "related": [
+      "contracts/contracts/IdentityVerificationHubImplV2.sol::verify",
+      "contracts/contracts/IdentityVerificationHubImplV2.sol::_createVerificationOutput",
+      "contracts/contracts/libraries/CustomVerifier.sol::customVerify",
+      "circuits/circuits/utils/passport/disclose/disclose.circom::DISCLOSE",
+      "contracts/contracts/IdentityVerificationHubImplV1.sol::_verifyVcAndDiscloseProof"
+    ]
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "contracts/contracts/IdentityVerificationHubImplV2.sol",
+    "consumer_function": "verify",
+    "effect": "calls onVerificationSuccess on msg.sender, which lets consumers register, pay out or mint",
+    "unbound_value": "OFAC SMT roots (pubSignals[16..18]) never compared to registry OFAC roots",
+    "explanation": "verify is the entry point that acts on the proof result and calls the consumer's callback. It does so with OFAC results computed against prover-chosen SMT roots that nothing compares to the registry's roots, so consumers that enable OFAC in their config receive an unenforced check.",
+    "confidence": "H",
+    "related": [
+      "contracts/contracts/IdentityVerificationHubImplV2.sol::_basicVerification",
+      "contracts/contracts/abstract/SelfVerificationRoot.sol::onVerificationSuccess"
+    ]
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "contracts/contracts/libraries/CustomVerifier.sol",
+    "consumer_function": "verifyIdCard",
+    "effect": "OFAC policy check before the consumer callback for EU ID cards",
+    "unbound_value": "config.ofacEnabled index mapping (passport layout [docNo, nameDob, nameYob] vs ID-card use of [0]->nameDob, [1]->nameYob)",
+    "explanation": "The same VerificationConfigV2.ofacEnabled array is used for both attestation types. verifyPassport reads it as [docNo, nameDob, nameYob], but verifyIdCard passes ofacEnabled[0] as nameDob and ofacEnabled[1] as nameYob and ignores [2]. A config such as [false,true,true] skips the name+dob check on ID cards, and [false,false,true] skips OFAC entirely, while the consumer assumes it is enforced.",
+    "confidence": "M",
+    "related": [
+      "contracts/contracts/libraries/CustomVerifier.sol::customVerify",
+      "contracts/contracts/libraries/CircuitAttributeHandlerV2.sol::compareOfac",
+      "contracts/contracts/IdentityVerificationHubImplV2.sol::_executeVerificationFlow"
+    ]
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "circuits/circuits/utils/passport/disclose/proveCountryIsNotInList.circom",
+    "consumer_function": "ProveCountryIsNotInList",
+    "effect": "the forbidden-countries check that consumers rely on before acting on the proof (register, claim, mint)",
+    "unbound_value": "forbidden_countries_list entries (original byte triples) behind forbidden_countries_list_packed",
+    "explanation": "The list is a private witness with no byte range check, packed linearly by PackBytes, and the consumer compares only the packed output to its config list. A prover whose issuing state is on the list supplies a triple such as ('I'+256, 'R'-1, 'N') that packs to the same field element but never equals dg1[7..9] under IsEqual, so the not-in-list constraint is skipped and a holder from a forbidden country satisfies the consumer's policy.",
+    "confidence": "H",
+    "related": [
+      "circuits/circuits/utils/passport/disclose/disclose.circom::DISCLOSE",
+      "circuits/circuits/disclose/vc_and_disclose.circom::VC_AND_DISCLOSE",
+      "contracts/contracts/libraries/CustomVerifier.sol::verifyPassport",
+      "contracts/contracts/IdentityVerificationHubImplV1.sol::_verifyVcAndDiscloseProof"
+    ]
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "circuits/circuits/utils/passport/disclose/proveCountryIsNotInList.circom",
+    "consumer_function": "ProveCountryIsNotInList_ID",
+    "effect": "the forbidden-countries check for EU ID cards",
+    "unbound_value": "forbidden_countries_list entries (original byte triples) behind forbidden_countries_list_packed",
+    "explanation": "The ID-card variant has the same unchecked private list, linear packing and IsEqual-only comparison against dg1[7..9]. Aliased limbs keep the packed output equal to the consumer's config while the actual triples never match the holder's issuing state.",
+    "confidence": "H",
+    "related": [
+      "circuits/circuits/utils/passport/disclose/disclose_id.circom::DISCLOSE_ID",
+      "circuits/circuits/disclose/vc_and_disclose_id.circom::VC_AND_DISCLOSE_ID",
+      "contracts/contracts/libraries/CustomVerifier.sol::verifyIdCard"
+    ]
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "contracts/contracts/libraries/CustomVerifier.sol",
+    "consumer_function": "verifyPassport",
+    "effect": "forbiddenCountries policy gate before the hub calls the consumer's onVerificationSuccess",
+    "unbound_value": "which countries the proof actually excluded (original list triples) versus the packed list compared with config.forbiddenCountriesListPacked",
+    "explanation": "The contract treats packed-list equality as proof that the holder's country is not in the configured list. Equality holds for aliased out-of-range limbs that exclude nothing, because the circuit does not constrain the witness list to bytes.",
+    "confidence": "H",
+    "related": [
+      "circuits/circuits/utils/passport/disclose/proveCountryIsNotInList.circom::ProveCountryIsNotInList",
+      "contracts/contracts/IdentityVerificationHubImplV2.sol::_executeVerificationFlow"
+    ]
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "contracts/contracts/libraries/CustomVerifier.sol",
+    "consumer_function": "verifyIdCard",
+    "effect": "forbiddenCountries policy gate for EU ID cards",
+    "unbound_value": "which countries the proof actually excluded versus the packed list compared with config.forbiddenCountriesListPacked",
+    "explanation": "Same reliance on packed-list equality for ID cards. The ID circuit's list is not byte-checked, so aliased limbs pass the comparison without excluding the holder's issuing state.",
+    "confidence": "H",
+    "related": [
+      "circuits/circuits/utils/passport/disclose/proveCountryIsNotInList.circom::ProveCountryIsNotInList_ID",
+      "contracts/contracts/IdentityVerificationHubImplV2.sol::_executeVerificationFlow"
+    ]
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "contracts/contracts/IdentityVerificationHubImplV1.sol",
+    "consumer_function": "_verifyVcAndDiscloseProof",
+    "effect": "V1 forbidden-countries check whose result integrators act on",
+    "unbound_value": "which countries the proof actually excluded versus the packed list compared with proof.forbiddenCountriesListPacked",
+    "explanation": "V1 compares the integrator-supplied packed list with pubSignals[3..6] and treats equality as meaning the holder is not from those countries. Aliased limbs in the unchecked private list make that comparison hold without excluding any country.",
+    "confidence": "M",
+    "related": [
+      "circuits/circuits/utils/passport/disclose/proveCountryIsNotInList.circom::ProveCountryIsNotInList"
+    ]
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "contracts/contracts/example/SelfIdentityERC721.sol",
+    "consumer_function": "customVerificationHook",
+    "effect": "ERC721 mint of an identity NFT carrying the disclosed attributes",
+    "unbound_value": "NFT recipient (msg.sender instead of the proof-bound output.userIdentifier)",
+    "explanation": "The hook runs inside the hub's onVerificationSuccess callback, so msg.sender is always the hub, and _mint(msg.sender, tokenId) sends every identity NFT to the hub. The proof-bound output.userIdentifier is only used as the mint-once key. Anyone can call the public verifySelfProof with a user's proof, which burns that user's one-shot slot and locks the NFT in the hub instead of delivering it to the holder.",
+    "confidence": "M",
+    "related": [
+      "contracts/contracts/abstract/SelfVerificationRoot.sol::onVerificationSuccess",
+      "contracts/contracts/IdentityVerificationHubImplV2.sol::_handleVerificationResult"
+    ]
+  }
+]

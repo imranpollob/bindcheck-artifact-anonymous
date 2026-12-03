@@ -1,0 +1,19 @@
+[
+  {
+    "pattern": "P4",
+    "consumer_file": "canoe/sp1-cc/verifier/src/lib.rs",
+    "consumer_function": "validate_cert_receipt",
+    "effect": "validity_entries served to derivation by PreloadedEigenDAPreimageProvider::from_witness",
+    "unbound_value": "claimed_validity (and which payloads become eligible) when the verifier is not compiled for target_os=zkvm",
+    "explanation": "Outside a zkVM the sp1-cc verifier only logs a warning and returns Ok(()) (lib.rs:75-79), so a host-supplied claimed_validity is accepted without any proof, while the Steel verifier verifies a receipt and compares journals in the same mode. A client that runs the preloaded provider natively lets the witness supplier mark any cert valid or invalid and choose which payload derivation consumes. The zkVM path is sound, so impact depends on the integrator running only inside a zkVM, which the code does not enforce.",
+    "confidence": "M",
+    "related": [
+      "crates/proof/src/preloaded_eigenda_provider.rs::from_witness",
+      "crates/zkvm-verification/src/lib.rs::eigenda_witness_to_preloaded_provider",
+      "canoe/steel/verifier/src/lib.rs::validate_cert_receipt"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  }
+]

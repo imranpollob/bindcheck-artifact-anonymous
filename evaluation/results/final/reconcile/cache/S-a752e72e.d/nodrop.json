@@ -1,0 +1,135 @@
+{
+ "step": "nodrop",
+ "candidates": [
+  {
+   "cand": "L0",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "WorldIDBridge.verifyProof",
+    "effect": "acceptance (no verifier call) for non-latest unexpired roots",
+    "value": "entire statement (nullifierHash, signalHash, externalNullifierHash, proof)",
+    "source": "caller args",
+    "verdict": "UNBOUND",
+    "why": "checkValidRoot returns false for non-latest unexpired roots without reverting, so the verifier call at WorldIDBridge.sol:174 is skipped"
+   }
+  },
+  {
+   "cand": "L1",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "WorldIDBridge.verifyProof",
+    "effect": "acceptance (integrator effect: claim/vote/access)",
+    "value": "nullifierHash, signalHash, externalNullifierHash, proof",
+    "source": "caller args",
+    "verdict": "UNBOUND",
+    "why": "concrete attack confirmed: a recent non-latest root skips the verifier (WorldIDBridge.sol:133-149, 173-177), so a fresh nullifier and an attacker-chosen signal pass with a zero proof"
+   }
+  },
+  {
+   "cand": "L2",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "WorldIDBridge.verifyProof",
+    "effect": "acceptance",
+    "value": "proof + all public inputs on the historical-root branch",
+    "source": "caller args",
+    "verdict": "UNBOUND",
+    "why": "unchanged; WorldIDBridge.sol:173-177 skips the verifier when checkValidRoot returns false"
+   }
+  },
+  {
+   "cand": "L3",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "WorldIDBridge.verifyProof",
+    "effect": "acceptance",
+    "value": "proof + public inputs on historical-root branch",
+    "source": "caller args",
+    "verdict": "UNBOUND",
+    "why": "confirmed: checkValidRoot (WorldIDBridge.sol:133-149) has no trailing return true, and no test covers the branch"
+   }
+  },
+  {
+   "cand": "L4",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X2",
+    "fn": "WorldIDBridge._receiveRoot",
+    "effect": "state write",
+    "value": "rootHistory[0] set on first call",
+    "source": "internal default (_latestRoot == 0)",
+    "verdict": "UNBOUND",
+    "why": "makes root 0 look like a history root. It is only exploitable through the same checkValidRoot flaw, so it is folded into that warning."
+   }
+  },
+  {
+   "cand": "S5",
+   "kind": "statement-row",
+   "row": {
+    "id": "S4",
+    "public": "context: chain / domain / app scope",
+    "consumer_meaning": "The proof is for the integrator's app",
+    "constrained": "no",
+    "how": "Not in the bridge's statement. It must come from the caller-supplied externalNullifierHash and signalHash, which the integrator compares (exclusion 9)."
+   }
+  }
+ ],
+ "warnings": [
+  {
+   "cand": "L4",
+   "pattern": "OTHER",
+   "consumer_file": "src/abstract/WorldIDBridge.sol",
+   "consumer_function": "_receiveRoot",
+   "effect": "state write that makes root 0 look like a stored root, so root-validity checks treat it as a known historical root",
+   "unbound_value": "rootHistory[0] is set to a non-zero timestamp on the first _receiveRoot call (when _latestRoot == 0), so root 0 passes the NonExistentRoot guard in checkValidRoot",
+   "explanation": "On the first call, _receiveRoot records the previous latest root, which is the default 0, in rootHistory, so root 0 becomes a non-latest, unexpired root for the expiry window. An attacker passing root = 0 to verifyProof gets past both revert guards and into the checkValidRoot fall-through that skips the Semaphore verifier, so a forged proof is accepted. Without the checkValidRoot flaw, root 0 would only fail verification.",
+   "confidence": "L",
+   "related": [
+    "src/abstract/WorldIDBridge.sol::checkValidRoot",
+    "src/abstract/WorldIDBridge.sol::verifyProof"
+   ]
+  }
+ ],
+ "decisions": [
+  {
+   "cand": "L0",
+   "drop_ok": true,
+   "reason": "Final warning #2 reports the same unbound value (proof and public inputs skipped by `if (checkValidRoot(root))`) at the same primary location, src/abstract/WorldIDBridge.sol::verifyProof."
+  },
+  {
+   "cand": "L1",
+   "drop_ok": true,
+   "reason": "Same unbound value (nullifierHash, signalHash, externalNullifierHash, proof) at the same location, verifyProof, as final warning #2."
+  },
+  {
+   "cand": "L2",
+   "drop_ok": true,
+   "reason": "Same historical-root-branch verifier skip at WorldIDBridge.sol:173-177, already reported as the verifyProof final warning."
+  },
+  {
+   "cand": "L3",
+   "drop_ok": true,
+   "reason": "Same value and same function as final warning #2 (verifyProof). The missing trailing return in checkValidRoot is also separately reported."
+  },
+  {
+   "cand": "L4",
+   "drop_ok": false,
+   "reason": "It was folded into the checkValidRoot warning, whose primary location (checkValidRoot) differs from _receiveRoot, where rootHistory[0] is written. It also needs the other flaw to be exploitable. Exclusion 6 does not fit, because the attacker never writes the value: the internal default makes root 0 look like a stored root without any privileged choice."
+  },
+  {
+   "cand": "S5",
+   "drop_ok": true,
+   "reason": "EXCLUSIONS item 9: \"Generic best-practice warnings ... when the verifier already binds every argument the app acts on and no concrete consumer misuses it.\" Domain and app scope come from externalNullifierHash and signalHash, which are public inputs to the verifier and are compared by the integrator. The case where the verifier is skipped is already covered by the verifyProof and checkValidRoot warnings."
+  }
+ ],
+ "info": {
+  "seconds": 21.7,
+  "cost_usd": 0.0649109,
+  "is_error": false
+ },
+ "raw": "{\"decisions\": [{\"cand\": \"L0\", \"drop_ok\": true, \"reason\": \"Final warning #2 reports the same unbound value (proof and public inputs skipped by `if (checkValidRoot(root))`) at the same primary location, src/abstract/WorldIDBridge.sol::verifyProof.\"}, {\"cand\": \"L1\", \"drop_ok\": true, \"reason\": \"Same unbound value (nullifierHash, signalHash, externalNullifierHash, proof) at the same location, verifyProof, as final warning #2.\"}, {\"cand\": \"L2\", \"drop_ok\": true, \"reason\": \"Same historical-root-branch verifier skip at WorldIDBridge.sol:173-177, already reported as the verifyProof final warning.\"}, {\"cand\": \"L3\", \"drop_ok\": true, \"reason\": \"Same value and same function as final warning #2 (verifyProof). The missing trailing return in checkValidRoot is also separately reported.\"}, {\"cand\": \"L4\", \"drop_ok\": false, \"reason\": \"It was folded into the checkValidRoot warning, whose primary location (checkValidRoot) differs from _receiveRoot, where rootHistory[0] is written. It also needs the other flaw to be exploitable. Exclusion 6 does not fit, because the attacker never writes the value: the internal default makes root 0 look like a stored root without any privileged choice.\"}, {\"cand\": \"S5\", \"drop_ok\": true, \"reason\": \"EXCLUSIONS item 9: \\\"Generic best-practice warnings ... when the verifier already binds every argument the app acts on and no concrete consumer misuses it.\\\" Domain and app scope come from externalNullifierHash and signalHash, which are public inputs to the verifier and are compared by the integrator. The case where the verifier is skipped is already covered by the verifyProof and checkValidRoot warnings.\"}], \"warnings\": [{\"cand\": \"L4\", \"pattern\": \"OTHER\", \"consumer_file\": \"src/abstract/WorldIDBridge.sol\", \"consumer_function\": \"_receiveRoot\", \"effect\": \"state write that makes root 0 look like a stored root, so root-validity checks treat it as a known historical root\", \"unbound_value\": \"rootHistory[0] is set to a non-zero timestamp on the first _receiveRoot call (when _latestRoot == 0), so root 0 passes the NonExistentRoot guard in checkValidRoot\", \"explanation\": \"On the first call, _receiveRoot records the previous latest root, which is the default 0, in rootHistory, so root 0 becomes a non-latest, unexpired root for the expiry window. An attacker passing root = 0 to verifyProof gets past both revert guards and into the checkValidRoot fall-through that skips the Semaphore verifier, so a forged proof is accepted. Without the checkValidRoot flaw, root 0 would only fail verification.\", \"confidence\": \"L\", \"related\": [\"src/abstract/WorldIDBridge.sol::checkValidRoot\", \"src/abstract/WorldIDBridge.sol::verifyProof\"]}]}"
+}

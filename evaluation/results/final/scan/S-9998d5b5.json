@@ -1,0 +1,116 @@
+[
+  {
+    "pattern": "P1",
+    "consumer_file": "contracts/Shielder.sol",
+    "consumer_function": "depositERC20",
+    "effect": "safeTransferFrom(msg.sender) pulls the deposit, inserts the new note and spends oldNullifierHash",
+    "unbound_value": "payer / funder (msg.sender)",
+    "explanation": "The deposit statement (root, old nullifier, new note, amount, token, mac) does not name the payer. Anyone who sees the owner's proof can submit it first from their own allowance, which spends the owner's oldNullifierHash and advances the owner's account. The owner's own transaction then reverts with DuplicatedNullifier.",
+    "confidence": "M",
+    "related": [
+      "contracts/Shielder.sol::_deposit",
+      "crates/shielder_bindings/src/circuits/deposit.rs::DepositPubInputsBytes"
+    ]
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "contracts/Shielder.sol",
+    "consumer_function": "depositNative",
+    "effect": "msg.value deposit, new note insertion and oldNullifierHash spend",
+    "unbound_value": "payer / funder (msg.sender)",
+    "explanation": "The deposit proof does not commit to the sender. A copier who submits the observed proof first consumes the owner's old nullifier and advances the owner's account, so the owner's transaction fails with DuplicatedNullifier.",
+    "confidence": "M",
+    "related": [
+      "contracts/Shielder.sol::_deposit",
+      "crates/shielder_bindings/src/circuits/deposit.rs::DepositPubInputsBytes"
+    ]
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "contracts/Shielder.sol",
+    "consumer_function": "newAccountERC20",
+    "effect": "safeTransferFrom(msg.sender), first note insertion and prenullifier spend",
+    "unbound_value": "payer / funder (msg.sender)",
+    "explanation": "The new-account statement has no payer field. A copied proof submitted first consumes the owner's prenullifier and creates the owner's first note from the copier's funds. The owner's own call then reverts with DuplicatedNullifier.",
+    "confidence": "M",
+    "related": [
+      "contracts/Shielder.sol::_newAccount",
+      "crates/shielder_bindings/src/circuits/new_account.rs::NewAccountPubInputsBytes"
+    ]
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "contracts/Shielder.sol",
+    "consumer_function": "newAccountNative",
+    "effect": "msg.value deposit, first note insertion and prenullifier spend",
+    "unbound_value": "payer / funder (msg.sender)",
+    "explanation": "The new-account proof does not name the payer. Anyone can front-run with the owner's observed proof and consume the prenullifier, so the owner's call reverts and the account is created without their say.",
+    "confidence": "M",
+    "related": [
+      "contracts/Shielder.sol::_newAccount",
+      "crates/shielder_bindings/src/circuits/new_account.rs::NewAccountPubInputsBytes"
+    ]
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "contracts/Shielder.sol",
+    "consumer_function": "_newAccount",
+    "effect": "note insertion and prenullifier spend after NewAccountVerifier.verifyProof",
+    "unbound_value": "chain ID / verifying contract address (domain)",
+    "explanation": "The 12 new-account public inputs contain no chain ID, no contract address and no Merkle root. Unlike withdraw, which commits the chain ID, the same proof is valid on every Shielder deployment or chain that shares the verifier and anonymity revoker key. It can be replayed there to burn the owner's prenullifier and create their note on that deployment.",
+    "confidence": "M",
+    "related": [
+      "contracts/Shielder.sol::newAccountNative",
+      "contracts/Shielder.sol::newAccountERC20",
+      "crates/shielder_bindings/src/circuits/new_account.rs::NewAccountPubInputsBytes"
+    ]
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "contracts/Shielder.sol",
+    "consumer_function": "newAccountNative",
+    "effect": "msg.value deposit and note insertion, acting on the verified new-account proof",
+    "unbound_value": "chain ID / verifying contract address (domain)",
+    "explanation": "This entry point acts on a proof whose statement carries no chain or contract domain. The same proof can be submitted to another Shielder deployment or chain, where it spends the owner's prenullifier and creates the note.",
+    "confidence": "M",
+    "related": [
+      "contracts/Shielder.sol::_newAccount"
+    ]
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "contracts/Shielder.sol",
+    "consumer_function": "newAccountERC20",
+    "effect": "ERC20 deposit and note insertion, acting on the verified new-account proof",
+    "unbound_value": "chain ID / verifying contract address (domain)",
+    "explanation": "This entry point acts on a proof whose statement carries no chain or contract domain. The same proof is accepted on any other deployment with the same verifier and anonymity revoker key, so it can be replayed to burn the owner's prenullifier there.",
+    "confidence": "M",
+    "related": [
+      "contracts/Shielder.sol::_newAccount"
+    ]
+  },
+  {
+    "pattern": "OTHER",
+    "consumer_file": "contracts/Shielder.sol",
+    "consumer_function": "depositERC20",
+    "effect": "credits the proven amount to the note while safeTransferFrom delivers whatever the token actually transfers",
+    "unbound_value": "amount of tokens actually received by the contract",
+    "explanation": "The note is credited with the proven `amount`, but the contract never measures the received balance after `safeTransferFrom` (Shielder.sol:386). For a fee-on-transfer or short-delivering token the shielded balance exceeds the tokens held, which leaves the pool insolvent for that token. This is a token-compatibility gap, with no attacker profit identified in this review.",
+    "confidence": "L",
+    "related": [
+      "contracts/Shielder.sol::_deposit"
+    ]
+  },
+  {
+    "pattern": "OTHER",
+    "consumer_file": "contracts/Shielder.sol",
+    "consumer_function": "newAccountERC20",
+    "effect": "credits the proven initial deposit to the new note while safeTransferFrom delivers whatever the token actually transfers",
+    "unbound_value": "amount of tokens actually received by the contract",
+    "explanation": "The new note is credited with the proven `amount`, but the received balance is never measured after `safeTransferFrom` (Shielder.sol:244). For a fee-on-transfer or short-delivering token the shielded balance exceeds the tokens held. Confidence is low: it is a token-compatibility gap, with no attacker profit identified.",
+    "confidence": "L",
+    "related": [
+      "contracts/Shielder.sol::_newAccount"
+    ]
+  }
+]

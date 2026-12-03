@@ -1,0 +1,147 @@
+[
+  {
+    "pattern": "P2",
+    "consumer_file": "contracts/contracts/IdentityVerificationHubImplV2.sol",
+    "consumer_function": "_basicVerification",
+    "effect": "verify() passes the disclose output, including OFAC non-membership flags, to the app hook",
+    "unbound_value": "ofac_passportno_smt_root (pubSignals[16], passport only)",
+    "explanation": "V2 never compares the proof's passport-number OFAC SMT root to the registry's stored root (V1 did via checkOfacRoots; V2's passportNoSmtRootIndex is defined but unused). A sanctioned user proves non-membership against a self-built SMT root and gets a clean OFAC flag.",
+    "confidence": "H",
+    "related": [
+      "contracts/contracts/constants/CircuitConstantsV2.sol::getDiscloseIndices",
+      "contracts/contracts/libraries/CustomVerifier.sol::verifyPassport",
+      "contracts/contracts/IdentityVerificationHubImplV2.sol::verify",
+      "contracts/contracts/IdentityVerificationHubImplV1.sol::_verifyVcAndDiscloseProof",
+      "contracts/contracts/registry/IdentityRegistryImplV1.sol::checkOfacRoots",
+      "circuits/circuits/disclose/vc_and_disclose.circom::VC_AND_DISCLOSE"
+    ]
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "contracts/contracts/IdentityVerificationHubImplV2.sol",
+    "consumer_function": "_basicVerification",
+    "effect": "verify() passes the disclose output, including OFAC name+DOB flags, to the app hook",
+    "unbound_value": "ofac_namedob_smt_root (pubSignals[17], passport and ID card)",
+    "explanation": "The name+DOB OFAC SMT root is public but never compared to the registry's stored root. A prover can use an arbitrary SMT, so the OFAC flag and the config's ofacEnabled check do not reflect the real sanctions list.",
+    "confidence": "H",
+    "related": [
+      "contracts/contracts/constants/CircuitConstantsV2.sol::getDiscloseIndices",
+      "contracts/contracts/libraries/CustomVerifier.sol::verifyPassport",
+      "contracts/contracts/libraries/CustomVerifier.sol::verifyIdCard",
+      "contracts/contracts/IdentityVerificationHubImplV2.sol::verify",
+      "contracts/contracts/registry/IdentityRegistryIdCardImplV1.sol::checkOfacRoots"
+    ]
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "contracts/contracts/IdentityVerificationHubImplV2.sol",
+    "consumer_function": "_basicVerification",
+    "effect": "verify() passes the disclose output, including OFAC name+YOB flags, to the app hook",
+    "unbound_value": "ofac_nameyob_smt_root (pubSignals[18], passport and ID card)",
+    "explanation": "The name+YOB OFAC SMT root is never compared to the registry's stored root in V2. A prover-chosen SMT yields a fake non-sanctioned result that the app accepts.",
+    "confidence": "H",
+    "related": [
+      "contracts/contracts/constants/CircuitConstantsV2.sol::getDiscloseIndices",
+      "contracts/contracts/libraries/CustomVerifier.sol::verifyIdCard",
+      "contracts/contracts/IdentityVerificationHubImplV2.sol::verify",
+      "contracts/contracts/registry/IdentityRegistryIdCardImplV1.sol::checkOfacRoots"
+    ]
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "contracts/contracts/abstract/SelfVerificationRoot.sol",
+    "consumer_function": "verifySelfProof",
+    "effect": "hub.verify then customVerificationHook (app access grant or registration)",
+    "unbound_value": "verification config id (userContextData[0:32]) that selects the age, forbidden-country and OFAC policy",
+    "explanation": "verifySelfProof forwards the caller's userContextData unchanged, so the prover picks the configId (hashed into user_identifier, so fixed by the proof but chosen by the user, not the app). The app can neither pin a config id nor see it in the callback output, so a user who picks an unset or permissive config skips every policy check.",
+    "confidence": "H",
+    "related": [
+      "contracts/contracts/IdentityVerificationHubImplV2.sol::_executeVerificationFlow",
+      "contracts/contracts/IdentityVerificationHubImplV2.sol::_getVerificationConfigById",
+      "contracts/contracts/abstract/SelfVerificationRoot.sol::onVerificationSuccess"
+    ]
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "contracts/contracts/IdentityVerificationHubImplV2.sol",
+    "consumer_function": "_getVerificationConfigById",
+    "effect": "policy applied by CustomVerifier.customVerify before the app callback",
+    "unbound_value": "config selected by caller-supplied configId; an unset id returns the all-zero config (olderThanEnabled, forbiddenCountriesEnabled and ofacEnabled all false)",
+    "explanation": "The lookup does not check that the config exists and the hub passes no config id to the app, so a user-chosen random configId yields a config with no checks. A valid proof then passes with no age, country or OFAC enforcement and the app cannot detect it.",
+    "confidence": "H",
+    "related": [
+      "contracts/contracts/IdentityVerificationHubImplV2.sol::_executeVerificationFlow",
+      "contracts/contracts/libraries/CustomVerifier.sol::customVerify",
+      "contracts/contracts/abstract/SelfVerificationRoot.sol::verifySelfProof"
+    ]
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "contracts/contracts/libraries/CustomVerifier.sol",
+    "consumer_function": "verifyIdCard",
+    "effect": "OFAC policy enforcement before the app hook for EU ID card proofs",
+    "unbound_value": "which OFAC checks the config enforces (ofacEnabled slot to attribute mapping for ID cards)",
+    "explanation": "The shared bool[3] ofacEnabled is documented as [passportNo, nameAndDob, nameAndYob] and verifyPassport honours that. verifyIdCard feeds ofacEnabled[0] as name+DOB and ofacEnabled[1] as name+YOB and ignores [2], so a yob-only config skips OFAC on ID cards and a dob-only config checks YOB instead.",
+    "confidence": "M",
+    "related": [
+      "contracts/contracts/libraries/CustomVerifier.sol::verifyPassport",
+      "contracts/contracts/libraries/CircuitAttributeHandlerV2.sol::compareOfac",
+      "contracts/contracts/libraries/GenericFormatter.sol::fromV1Config",
+      "contracts/contracts/interfaces/IIdentityVerificationHubV1.sol"
+    ]
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "circuits/circuits/utils/passport/disclose/proveCountryIsNotInList.circom",
+    "consumer_function": "ProveCountryIsNotInList",
+    "effect": "verify() forbidden-country policy for passport proofs, then app hook",
+    "unbound_value": "individual entries of forbidden_countries_list behind the public packed output forbidden_countries_list_packed",
+    "explanation": "The private entries are never range-checked to bytes and only the packed words are public. A holder from a forbidden state rewrites one triple as (b0+256, b1-1, b2): the packed word is unchanged but the per-entry equality no longer matches the issuing state, and the contract compares only the packed words.",
+    "confidence": "M",
+    "related": [
+      "circuits/circuits/utils/passport/disclose/disclose.circom::DISCLOSE",
+      "circuits/circuits/disclose/vc_and_disclose.circom::VC_AND_DISCLOSE",
+      "contracts/contracts/libraries/CustomVerifier.sol::verifyPassport"
+    ]
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "circuits/circuits/utils/passport/disclose/proveCountryIsNotInList.circom",
+    "consumer_function": "ProveCountryIsNotInList_ID",
+    "effect": "verify() forbidden-country policy for EU ID card proofs, then app hook",
+    "unbound_value": "individual entries of forbidden_countries_list behind the public packed output forbidden_countries_list_packed (ID card circuit)",
+    "explanation": "The ID-card variant has the same missing byte range check on the private entries. A packed-word-preserving rewrite of a triple evades the per-entry equality while the public packed list still equals the config list.",
+    "confidence": "M",
+    "related": [
+      "circuits/circuits/utils/passport/disclose/disclose_id.circom::DISCLOSE_ID",
+      "circuits/circuits/disclose/vc_and_disclose_id.circom::VC_AND_DISCLOSE_ID",
+      "contracts/contracts/libraries/CustomVerifier.sol::verifyIdCard"
+    ]
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "contracts/contracts/libraries/CustomVerifier.sol",
+    "consumer_function": "verifyPassport",
+    "effect": "forbidden-country policy check accepts the proof and the output list is delivered to the app",
+    "unbound_value": "forbiddenCountriesListPacked compared word-by-word to the config, assumed to mean no listed 3-byte state code equals the issuing state",
+    "explanation": "The packed words equal the config list while the circuit entries can be non-byte values that avoid matching the holder's issuing state. The contract treats equality of the packed words as proof of non-membership and cannot detect the aliasing.",
+    "confidence": "M",
+    "related": [
+      "circuits/circuits/utils/passport/disclose/proveCountryIsNotInList.circom::ProveCountryIsNotInList",
+      "contracts/contracts/IdentityVerificationHubImplV2.sol::_createPassportOutput"
+    ]
+  },
+  {
+    "pattern": "P5",
+    "consumer_file": "contracts/contracts/libraries/CustomVerifier.sol",
+    "consumer_function": "verifyIdCard",
+    "effect": "forbidden-country policy check accepts the proof and the output list is delivered to the app",
+    "unbound_value": "forbiddenCountriesListPacked compared word-by-word to the config, assumed to mean no listed 3-byte state code equals the issuing state (ID card)",
+    "explanation": "Same aliasing on the ID-card path: the packed words match the config but the entries the circuit tested can differ from the bytes the packed words appear to encode.",
+    "confidence": "M",
+    "related": [
+      "circuits/circuits/utils/passport/disclose/proveCountryIsNotInList.circom::ProveCountryIsNotInList_ID",
+      "contracts/contracts/IdentityVerificationHubImplV2.sol::_createEuIdOutput"
+    ]
+  }
+]

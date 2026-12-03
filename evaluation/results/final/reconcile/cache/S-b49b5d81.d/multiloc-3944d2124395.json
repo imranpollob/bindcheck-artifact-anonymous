@@ -1,0 +1,82 @@
+{
+ "step": "multiloc",
+ "findings": [
+  {
+   "warnings": [
+    0,
+    1,
+    2,
+    11
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "circuits/circuits/disclose/vc_and_disclose.circom",
+     "function": "VC_AND_DISCLOSE"
+    },
+    {
+     "role": "consumer",
+     "file": "contracts/contracts/IdentityVerificationHubImplV2.sol",
+     "function": "_basicVerification"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    3,
+    4,
+    10
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "contracts/contracts/abstract/SelfVerificationRoot.sol",
+     "function": "verifySelfProof"
+    },
+    {
+     "role": "helper",
+     "file": "contracts/contracts/IdentityVerificationHubImplV2.sol",
+     "function": "_getVerificationConfigById"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    5
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "contracts/contracts/libraries/CustomVerifier.sol",
+     "function": "verifyIdCard"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "circuits/circuits/utils/passport/disclose/proveCountryIsNotInList.circom",
+     "function": "ProveCountryIsNotInList"
+    },
+    {
+     "role": "consumer",
+     "file": "contracts/contracts/libraries/CustomVerifier.sol",
+     "function": "verifyPassport"
+    }
+   ]
+  }
+ ],
+ "info": {
+  "seconds": 15.8,
+  "cost_usd": 0.0778429,
+  "is_error": false
+ },
+ "raw": "```json\n{\"findings\": [{\"warnings\": [0, 1, 2, 11], \"locations\": [{\"role\": \"proof-side\", \"file\": \"circuits/circuits/disclose/vc_and_disclose.circom\", \"function\": \"VC_AND_DISCLOSE\"}, {\"role\": \"consumer\", \"file\": \"contracts/contracts/IdentityVerificationHubImplV2.sol\", \"function\": \"_basicVerification\"}]}, {\"warnings\": [3, 4, 10], \"locations\": [{\"role\": \"consumer\", \"file\": \"contracts/contracts/abstract/SelfVerificationRoot.sol\", \"function\": \"verifySelfProof\"}, {\"role\": \"helper\", \"file\": \"contracts/contracts/IdentityVerificationHubImplV2.sol\", \"function\": \"_getVerificationConfigById\"}]}, {\"warnings\": [5], \"locations\": [{\"role\": \"consumer\", \"file\": \"contracts/contracts/libraries/CustomVerifier.sol\", \"function\": \"verifyIdCard\"}]}, {\"warnings\": [6, 7, 8, 9], \"locations\": [{\"role\": \"proof-side\", \"file\": \"circuits/circuits/utils/passport/disclose/proveCountryIsNotInList.circom\", \"function\": \"ProveCountryIsNotInList\"}, {\"role\": \"consumer\", \"file\": \"contracts/contracts/libraries/CustomVerifier.sol\", \"function\": \"verifyPassport\"}]}]}\n```"
+}

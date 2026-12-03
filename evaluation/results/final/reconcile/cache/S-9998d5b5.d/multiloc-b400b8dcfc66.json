@@ -1,0 +1,94 @@
+{
+ "step": "multiloc",
+ "findings": [
+  {
+   "warnings": [
+    0,
+    1
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "crates/shielder_bindings/src/circuits/deposit.rs",
+     "function": "DepositPubInputsBytes"
+    },
+    {
+     "role": "consumer",
+     "file": "contracts/Shielder.sol",
+     "function": "depositERC20"
+    },
+    {
+     "role": "check-site",
+     "file": "contracts/Shielder.sol",
+     "function": "_deposit"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    2,
+    3
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "crates/shielder_bindings/src/circuits/new_account.rs",
+     "function": "NewAccountPubInputsBytes"
+    },
+    {
+     "role": "consumer",
+     "file": "contracts/Shielder.sol",
+     "function": "newAccountERC20"
+    },
+    {
+     "role": "check-site",
+     "file": "contracts/Shielder.sol",
+     "function": "_newAccount"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    4,
+    5,
+    6
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "crates/shielder_bindings/src/circuits/new_account.rs",
+     "function": "NewAccountPubInputsBytes"
+    },
+    {
+     "role": "consumer",
+     "file": "contracts/Shielder.sol",
+     "function": "newAccountNative"
+    },
+    {
+     "role": "check-site",
+     "file": "contracts/Shielder.sol",
+     "function": "_newAccount"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    7,
+    8
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "contracts/Shielder.sol",
+     "function": "depositERC20"
+    }
+   ]
+  }
+ ],
+ "info": {
+  "seconds": 13.1,
+  "cost_usd": 0.0490509,
+  "is_error": false
+ },
+ "raw": "{\"findings\": [{\"warnings\": [0, 1], \"locations\": [{\"role\": \"proof-side\", \"file\": \"crates/shielder_bindings/src/circuits/deposit.rs\", \"function\": \"DepositPubInputsBytes\"}, {\"role\": \"consumer\", \"file\": \"contracts/Shielder.sol\", \"function\": \"depositERC20\"}, {\"role\": \"check-site\", \"file\": \"contracts/Shielder.sol\", \"function\": \"_deposit\"}]}, {\"warnings\": [2, 3], \"locations\": [{\"role\": \"proof-side\", \"file\": \"crates/shielder_bindings/src/circuits/new_account.rs\", \"function\": \"NewAccountPubInputsBytes\"}, {\"role\": \"consumer\", \"file\": \"contracts/Shielder.sol\", \"function\": \"newAccountERC20\"}, {\"role\": \"check-site\", \"file\": \"contracts/Shielder.sol\", \"function\": \"_newAccount\"}]}, {\"warnings\": [4, 5, 6], \"locations\": [{\"role\": \"proof-side\", \"file\": \"crates/shielder_bindings/src/circuits/new_account.rs\", \"function\": \"NewAccountPubInputsBytes\"}, {\"role\": \"consumer\", \"file\": \"contracts/Shielder.sol\", \"function\": \"newAccountNative\"}, {\"role\": \"check-site\", \"file\": \"contracts/Shielder.sol\", \"function\": \"_newAccount\"}]}, {\"warnings\": [7, 8], \"locations\": [{\"role\": \"consumer\", \"file\": \"contracts/Shielder.sol\", \"function\": \"depositERC20\"}]}]}"
+}

@@ -1,0 +1,239 @@
+[
+  {
+    "pattern": "P2",
+    "consumer_file": "src/mToken/host/mErc20Host.sol",
+    "consumer_function": "_verifyProof",
+    "effect": "validates the journal behind mintExternal, repayExternal and liquidateExternal",
+    "unbound_value": "source-chain block anchor (hash/height) of the cumulative accAmountIn",
+    "explanation": "The wrapper checks only the image-id digest and the L1inclusion bit. The journal carries no block, header or Steel commitment, and none is compared, although Steel is imported and never used. A proof over non-canonical or reorged source state with L1inclusion=1 is accepted, and the host mints, repays or liquidates against an inflated budget. The guest is not in the repo, so this is unverified.",
+    "confidence": "M",
+    "related": [
+      "src/verifier/ZkVerifier.sol::verifyInput",
+      "src/libraries/mTokenProofDecoderLib.sol::decodeJournal"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/mToken/host/mErc20Host.sol",
+    "consumer_function": "_mintExternal",
+    "effect": "mint mTokens and advance accAmountInPerChain",
+    "unbound_value": "source-chain block anchor of accAmountIn",
+    "explanation": "The mint budget is the decoded accAmountIn, but the journal has no source-block or header context, so the consumer cannot tie the budget to a canonical source block.",
+    "confidence": "M",
+    "related": [
+      "src/mToken/host/mErc20Host.sol::_verifyProof",
+      "src/mToken/host/mErc20Host.sol::mintExternal"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/mToken/host/mErc20Host.sol",
+    "consumer_function": "_repayExternal",
+    "effect": "repay debt and advance accAmountInPerChain",
+    "unbound_value": "source-chain block anchor of accAmountIn",
+    "explanation": "The repay budget comes from an accAmountIn with no committed or compared source-block anchor.",
+    "confidence": "M",
+    "related": [
+      "src/mToken/host/mErc20Host.sol::_verifyProof",
+      "src/mToken/host/mErc20Host.sol::repayExternal"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/mToken/host/mErc20Host.sol",
+    "consumer_function": "_liquidateExternal",
+    "effect": "liquidate, seize collateral and advance accAmountInPerChain",
+    "unbound_value": "source-chain block anchor of accAmountIn",
+    "explanation": "The liquidation budget comes from an accAmountIn with no committed or compared source-block anchor.",
+    "confidence": "M",
+    "related": [
+      "src/mToken/host/mErc20Host.sol::_verifyProof",
+      "src/mToken/host/mErc20Host.sol::liquidateExternal"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/mToken/extension/mTokenGateway.sol",
+    "consumer_function": "_verifyProof",
+    "effect": "validates the journal behind outHere",
+    "unbound_value": "block anchor (hash/height) of the host-chain accAmountOut",
+    "explanation": "The wrapper checks the image-id digest and the L1inclusion bit only. The journal has no block or header anchor, so a proof over a non-canonical host state with L1inclusion=1 releases gateway funds. The guest is not in the repo, so this is unverified.",
+    "confidence": "M",
+    "related": [
+      "src/verifier/ZkVerifier.sol::verifyInput",
+      "src/libraries/mTokenProofDecoderLib.sol::decodeJournal"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F4"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/mToken/extension/mTokenGateway.sol",
+    "consumer_function": "_outHere",
+    "effect": "safeTransfer of underlying to the journal sender and advance accAmountOut",
+    "unbound_value": "block anchor of the host-chain accAmountOut",
+    "explanation": "The release budget `_accAmountOut - accAmountOut[_sender]` comes from a journal with no anchor to a canonical host block, and nothing in the consumer compares one.",
+    "confidence": "M",
+    "related": [
+      "src/mToken/extension/mTokenGateway.sol::_verifyProof",
+      "src/mToken/extension/mTokenGateway.sol::outHere"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F4"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/mToken/BatchSubmitter.sol",
+    "consumer_function": "batchProcess",
+    "effect": "verifies the journal blob once, then fans it out to mintExternal, repayExternal and outHere with the batch role (which skips verification in the targets)",
+    "unbound_value": "source-chain block anchor of the cumulative amounts in the journals",
+    "explanation": "BatchSubmitter verifies the blob through its own verifier and passes each entry on with an empty seal. The journals have no block or header anchor, and this function applies no L1inclusion check, so the downstream budgets rest on unanchored state. The guest is not in the repo, so this is unverified.",
+    "confidence": "M",
+    "related": [
+      "src/mToken/BatchSubmitter.sol::_verifyProof",
+      "src/mToken/host/mErc20Host.sol::mintExternal",
+      "src/mToken/extension/mTokenGateway.sol::outHere"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/libraries/mTokenProofDecoderLib.sol",
+    "consumer_function": "decodeJournal",
+    "effect": "supplies the accAmountIn budget that mintExternal, repayExternal and liquidateExternal act on (mint, repay, seize)",
+    "unbound_value": "source gateway address / token whose cumulative accAmountIn the journal reports",
+    "explanation": "The journal entry has no source-gateway or token field and `market` names only the destination. If the guest takes the queried source contract as an uncommitted input, a prover could report counters from an attacker-chosen contract with a valid proof. The host would then mint, repay or liquidate against that inflated budget. The CREATE3 same-address deployment makes a fixed gateway plausible but is unconfirmed without the guest.",
+    "confidence": "L",
+    "related": [
+      "src/mToken/host/mErc20Host.sol::_verifyProof",
+      "src/mToken/host/mErc20Host.sol::_mintExternal",
+      "src/verifier/ZkVerifier.sol::verifyInput"
+    ],
+    "source": "nodrop",
+    "location_role": "primary",
+    "finding_id": "F7"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/mToken/host/mErc20Host.sol",
+    "consumer_function": "_mintExternal",
+    "effect": "supplies the accAmountIn budget that mintExternal, repayExternal and liquidateExternal act on (mint, repay, seize)",
+    "unbound_value": "source gateway address / token whose cumulative accAmountIn the journal reports",
+    "explanation": "The journal entry has no source-gateway or token field and `market` names only the destination. If the guest takes the queried source contract as an uncommitted input, a prover could report counters from an attacker-chosen contract with a valid proof. The host would then mint, repay or liquidate against that inflated budget. The CREATE3 same-address deployment makes a fixed gateway plausible but is unconfirmed without the guest.",
+    "confidence": "L",
+    "related": [
+      "src/libraries/mTokenProofDecoderLib.sol::decodeJournal",
+      "src/mToken/host/mErc20Host.sol::_verifyProof",
+      "src/verifier/ZkVerifier.sol::verifyInput"
+    ],
+    "source": "multiloc",
+    "location_role": "consumer",
+    "finding_id": "F7",
+    "parent_source": "nodrop"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/mToken/host/mErc20Host.sol",
+    "consumer_function": "_verifyProof",
+    "effect": "supplies the accAmountIn budget that mintExternal, repayExternal and liquidateExternal act on (mint, repay, seize)",
+    "unbound_value": "source gateway address / token whose cumulative accAmountIn the journal reports",
+    "explanation": "The journal entry has no source-gateway or token field and `market` names only the destination. If the guest takes the queried source contract as an uncommitted input, a prover could report counters from an attacker-chosen contract with a valid proof. The host would then mint, repay or liquidate against that inflated budget. The CREATE3 same-address deployment makes a fixed gateway plausible but is unconfirmed without the guest.",
+    "confidence": "L",
+    "related": [
+      "src/libraries/mTokenProofDecoderLib.sol::decodeJournal",
+      "src/mToken/host/mErc20Host.sol::_mintExternal",
+      "src/verifier/ZkVerifier.sol::verifyInput"
+    ],
+    "source": "multiloc",
+    "location_role": "check-site",
+    "finding_id": "F7",
+    "parent_source": "nodrop"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/mToken/extension/mTokenGateway.sol",
+    "consumer_function": "outHere",
+    "effect": "validates the journal behind mintExternal, repayExternal and liquidateExternal",
+    "unbound_value": "source-chain block anchor (hash/height) of the cumulative accAmountIn",
+    "explanation": "The wrapper checks only the image-id digest and the L1inclusion bit. The journal carries no block, header or Steel commitment, and none is compared, although Steel is imported and never used. A proof over non-canonical or reorged source state with L1inclusion=1 is accepted, and the host mints, repays or liquidates against an inflated budget. The guest is not in the repo, so this is unverified.",
+    "confidence": "M",
+    "related": [
+      "src/mToken/host/mErc20Host.sol::_verifyProof",
+      "src/verifier/ZkVerifier.sol::verifyInput",
+      "src/libraries/mTokenProofDecoderLib.sol::decodeJournal"
+    ],
+    "source": "expand",
+    "location_role": "consumer",
+    "finding_id": "F0",
+    "parent_source": "ledger"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/mToken/host/mErc20Host.sol",
+    "consumer_function": "liquidateExternal",
+    "effect": "validates the journal behind mintExternal, repayExternal and liquidateExternal",
+    "unbound_value": "source-chain block anchor (hash/height) of the cumulative accAmountIn",
+    "explanation": "The wrapper checks only the image-id digest and the L1inclusion bit. The journal carries no block, header or Steel commitment, and none is compared, although Steel is imported and never used. A proof over non-canonical or reorged source state with L1inclusion=1 is accepted, and the host mints, repays or liquidates against an inflated budget. The guest is not in the repo, so this is unverified.",
+    "confidence": "M",
+    "related": [
+      "src/mToken/host/mErc20Host.sol::_verifyProof",
+      "src/verifier/ZkVerifier.sol::verifyInput",
+      "src/libraries/mTokenProofDecoderLib.sol::decodeJournal"
+    ],
+    "source": "expand",
+    "location_role": "consumer",
+    "finding_id": "F0",
+    "parent_source": "ledger"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/mToken/host/mErc20Host.sol",
+    "consumer_function": "mintExternal",
+    "effect": "validates the journal behind mintExternal, repayExternal and liquidateExternal",
+    "unbound_value": "source-chain block anchor (hash/height) of the cumulative accAmountIn",
+    "explanation": "The wrapper checks only the image-id digest and the L1inclusion bit. The journal carries no block, header or Steel commitment, and none is compared, although Steel is imported and never used. A proof over non-canonical or reorged source state with L1inclusion=1 is accepted, and the host mints, repays or liquidates against an inflated budget. The guest is not in the repo, so this is unverified.",
+    "confidence": "M",
+    "related": [
+      "src/mToken/host/mErc20Host.sol::_verifyProof",
+      "src/verifier/ZkVerifier.sol::verifyInput",
+      "src/libraries/mTokenProofDecoderLib.sol::decodeJournal"
+    ],
+    "source": "expand",
+    "location_role": "consumer",
+    "finding_id": "F0",
+    "parent_source": "ledger"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "src/mToken/host/mErc20Host.sol",
+    "consumer_function": "repayExternal",
+    "effect": "repay debt and advance accAmountInPerChain",
+    "unbound_value": "source-chain block anchor of accAmountIn",
+    "explanation": "The repay budget comes from an accAmountIn with no committed or compared source-block anchor.",
+    "confidence": "M",
+    "related": [
+      "src/mToken/host/mErc20Host.sol::_repayExternal",
+      "src/mToken/host/mErc20Host.sol::_verifyProof"
+    ],
+    "source": "expand",
+    "location_role": "consumer",
+    "finding_id": "F0",
+    "parent_source": "ledger"
+  }
+]

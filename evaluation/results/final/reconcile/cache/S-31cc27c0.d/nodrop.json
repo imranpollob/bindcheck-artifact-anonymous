@@ -1,0 +1,206 @@
+{
+ "step": "nodrop",
+ "candidates": [
+  {
+   "cand": "L0",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "Settlement.commitValSetHeader",
+    "effect": "state write",
+    "value": "quorum authorization (signersVotingPower vs threshold)",
+    "source": "proof calldata word at offset 384",
+    "verdict": "UNBOUND",
+    "why": "on the ZK verifier the signers' voting power is not tied to the committed validator set: padding slots can carry arbitrary power, and the 256-bit ToBinary can alias it. Details in the warnings below."
+   }
+  },
+  {
+   "cand": "L1",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "Settlement.commitValSetHeader",
+    "effect": "state write",
+    "value": "signature domain (chainId / verifying contract)",
+    "source": "hashTypedDataV4CrossChain",
+    "verdict": "UNBOUND",
+    "why": "the domain is only (name, version) plus SUBNETWORK. It omits chainId and the verifying contract (OzEIP712.sol:12,33-39)."
+   }
+  },
+  {
+   "cand": "L2",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E6",
+    "fn": "SigVerifierBlsBn254ZK.verifyQuorumSig",
+    "effect": "returns bool",
+    "value": "validatorSetHash",
+    "source": "extraData[epoch][type,keyTag,hash]",
+    "verdict": "UNBOUND",
+    "why": "the circuit yields valsetHash = 0 for an all-zero-key (padding-only) list, and the contract never rejects a zero or unset hash. A proof with an empty signer set then verifies for any message."
+   }
+  },
+  {
+   "cand": "L3",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E6",
+    "fn": "SigVerifierBlsBn254ZK.verifyQuorumSig",
+    "effect": "returns bool",
+    "value": "signersVotingPower",
+    "source": "proof calldata",
+    "verdict": "UNBOUND",
+    "why": "confirmed in the circuit: padding-slot power is free and is not part of valsetHash (circuit.go:94-102). The ToBinary(256) alias is a second, unverified path (helpers.go:44)."
+   }
+  },
+  {
+   "cand": "L4",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E6",
+    "fn": "SigVerifierBlsBn254ZK.verifyQuorumSig",
+    "effect": "returns bool consumed by Settlement.commitValSetHeader",
+    "value": "validatorSetHash (empty list \u2194 hash 0)",
+    "source": "extraData[epoch][type,keyTag,hash]",
+    "verdict": "UNBOUND",
+    "why": "the circuit maps an all-zero-key list to hash 0 (circuit.go:81,94-98). The contract compares against whatever is stored, with no nonzero check (ZK.sol:129-137). An empty signer set therefore verifies for a keyTag that has no committed hash."
+   }
+  },
+  {
+   "cand": "L5",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E6",
+    "fn": "SigVerifierBlsBn254ZK.verifyQuorumSig",
+    "effect": "returns bool",
+    "value": "message bytes after the first 32",
+    "source": "message argument",
+    "verdict": "UNBOUND",
+    "why": "abi.decode(message,(bytes32)) reads only the first word (ZK.sol:132). Trailing bytes are ignored while an integrator treats the whole message as authenticated."
+   }
+  },
+  {
+   "cand": "L6",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E5",
+    "fn": "SigVerifierBlsBn254Simple.verifyQuorumSig",
+    "effect": "returns bool",
+    "value": "message bytes after the first 32 (and empty message)",
+    "source": "message argument",
+    "verdict": "UNBOUND",
+    "why": "mload(add(message,32)) takes only the first word (Simple.sol:176). Trailing bytes are not authenticated, and an empty message reads whatever follows in memory."
+   }
+  },
+  {
+   "cand": "L7",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X2",
+    "fn": "BN254.hashToG1",
+    "effect": "maps message digest to G1 for both verifiers and the circuit",
+    "value": "message bytes32 (d vs d + p)",
+    "source": "message argument",
+    "verdict": "UNBOUND",
+    "why": "uint256(_x) % FP_MODULUS (BN254.sol:276) makes d and d+p the same point, so the proof binds only the reduced value. It is not exploitable for the keccak digest in commitValSetHeader. It would be for an integrator that passes a raw bytes32."
+   }
+  },
+  {
+   "cand": "P8",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "valsetHash (preimage part 1)",
+    "consumer_meaning": "MiMC hash of the whole committed validator list (keys and powers)",
+    "constrained": "partial",
+    "how": "circuit.go:94-98: the Select skips any slot with key == (0,0), and the gate is a prover-chosen witness. The initial value is the constant 0 (line 81), so an all-padding list gives hash 0. Powers of padding slots are not in the hash."
+   }
+  },
+  {
+   "cand": "S9",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "SignersAggVotingPower (preimage part 2, 'virtually public')",
+    "consumer_meaning": "sum of the voting powers of the committed validators that signed",
+    "constrained": "no",
+    "how": "circuit.go:101-102,113: the sum includes VotingPower of zero-key padding slots with IsNonSigner=0, and that VotingPower is a free witness not covered by valsetHash. Separately, helpers.go:44 `bits.ToBinary(..., WithNbDigits(256))` may allow the byte image v + r (canonicality is unverified, gnark not vendored), so the keccak preimage may differ from the constrained field value."
+   }
+  },
+  {
+   "cand": "S10",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "keyTag / epoch / settlement address / chain ID",
+    "consumer_meaning": "context of the validator set that signed",
+    "constrained": "no",
+    "how": "none are in InputHash. keyTag and epoch affect only which stored validatorSetHash the contract embeds (ZK.sol:129-131). The circuit has no check that the hash is nonzero or non-empty, and the contract does not check it either. Domain and chain are only in the signed digest, which omits chainId and the verifier address (OzEIP712.sol:33-39)."
+   }
+  }
+ ],
+ "warnings": [],
+ "decisions": [
+  {
+   "cand": "L0",
+   "drop_ok": true,
+   "reason": "Final warning P1 at Settlement.sol::commitValSetHeader already reports the same unbound value (quorum satisfied by an unbound signersVotingPower), at the same file and function."
+  },
+  {
+   "cand": "L1",
+   "drop_ok": true,
+   "reason": "Final warning P2 at Settlement.sol::commitValSetHeader already reports the missing chain ID and verifying-contract address in the signed digest, at the same location."
+  },
+  {
+   "cand": "L2",
+   "drop_ok": true,
+   "reason": "Final warning P2 at SigVerifierBlsBn254ZK.sol::verifyQuorumSig already reports the unset or zero validatorSetHash accepted for the keyTag, at the same location."
+  },
+  {
+   "cand": "L3",
+   "drop_ok": true,
+   "reason": "Final warnings P1 and P5 at SigVerifierBlsBn254ZK.sol::verifyQuorumSig already report the unbound signersVotingPower (free padding power and the ToBinary alias), at the same location."
+  },
+  {
+   "cand": "L4",
+   "drop_ok": true,
+   "reason": "Duplicate of L2. Final warning P2 at SigVerifierBlsBn254ZK.sol::verifyQuorumSig covers the empty list hashing to 0 with no nonzero check."
+  },
+  {
+   "cand": "L5",
+   "drop_ok": true,
+   "reason": "Final OTHER warning at SigVerifierBlsBn254ZK.sol::verifyQuorumSig already reports that bytes after the first 32 of `message` are unauthenticated."
+  },
+  {
+   "cand": "L6",
+   "drop_ok": true,
+   "reason": "Final OTHER warning at SigVerifierBlsBn254Simple.sol::verifyQuorumSig already reports the same unauthenticated trailing bytes and the empty-message memory read."
+  },
+  {
+   "cand": "L7",
+   "drop_ok": true,
+   "reason": "Final P5 warning at BN254.sol::hashToG1 already reports the d vs d+p aliasing, at the same location."
+  },
+  {
+   "cand": "P8",
+   "drop_ok": true,
+   "reason": "Final P2 warning at pkg/proof/circuit.go::Define already reports the same unbound value, valsetHash being 0 for an all-padding list under a prover-chosen gate."
+  },
+  {
+   "cand": "S9",
+   "drop_ok": true,
+   "reason": "Final P1 warning at pkg/proof/circuit.go::Define already reports the free padding-slot VotingPower in SignersAggVotingPower. The ToBinary alias is covered by the final P5 warning at pkg/proof/helpers.go::variableToBytes."
+  },
+  {
+   "cand": "S10",
+   "drop_ok": true,
+   "reason": "keyTag and epoch are bound on every path because the contract embeds the stored extraData[epoch][keyTag] validatorSetHash into the InputHash (ZK.sol:129-131). The missing nonzero-hash check is already reported by the final P2 warnings at circuit.go::Define and ZK.sol::verifyQuorumSig. The chain and address omission is already reported by the final warning at Settlement.sol::commitValSetHeader and is the intended replica model. The circuit does not need to bind it, so there is no further attacker action."
+  }
+ ],
+ "info": {
+  "seconds": 21.3,
+  "cost_usd": 0.0850089,
+  "is_error": false
+ },
+ "raw": "```json\n{\"decisions\": [\n{\"cand\": \"L0\", \"drop_ok\": true, \"reason\": \"Final warning P1 at Settlement.sol::commitValSetHeader already reports the same unbound value (quorum satisfied by an unbound signersVotingPower), at the same file and function.\"},\n{\"cand\": \"L1\", \"drop_ok\": true, \"reason\": \"Final warning P2 at Settlement.sol::commitValSetHeader already reports the missing chain ID and verifying-contract address in the signed digest, at the same location.\"},\n{\"cand\": \"L2\", \"drop_ok\": true, \"reason\": \"Final warning P2 at SigVerifierBlsBn254ZK.sol::verifyQuorumSig already reports the unset or zero validatorSetHash accepted for the keyTag, at the same location.\"},\n{\"cand\": \"L3\", \"drop_ok\": true, \"reason\": \"Final warnings P1 and P5 at SigVerifierBlsBn254ZK.sol::verifyQuorumSig already report the unbound signersVotingPower (free padding power and the ToBinary alias), at the same location.\"},\n{\"cand\": \"L4\", \"drop_ok\": true, \"reason\": \"Duplicate of L2. Final warning P2 at SigVerifierBlsBn254ZK.sol::verifyQuorumSig covers the empty list hashing to 0 with no nonzero check.\"},\n{\"cand\": \"L5\", \"drop_ok\": true, \"reason\": \"Final OTHER warning at SigVerifierBlsBn254ZK.sol::verifyQuorumSig already reports that bytes after the first 32 of `message` are unauthenticated.\"},\n{\"cand\": \"L6\", \"drop_ok\": true, \"reason\": \"Final OTHER warning at SigVerifierBlsBn254Simple.sol::verifyQuorumSig already reports the same unauthenticated trailing bytes and the empty-message memory read.\"},\n{\"cand\": \"L7\", \"drop_ok\": true, \"reason\": \"Final P5 warning at BN254.sol::hashToG1 already reports the d vs d+p aliasing, at the same location.\"},\n{\"cand\": \"P8\", \"drop_ok\": true, \"reason\": \"Final P2 warning at pkg/proof/circuit.go::Define already reports the same unbound value, valsetHash being 0 for an all-padding list under a prover-chosen gate.\"},\n{\"cand\": \"S9\", \"drop_ok\": true, \"reason\": \"Final P1 warning at pkg/proof/circuit.go::Define already reports the free padding-slot VotingPower in SignersAggVotingPower. The ToBinary alias is covered by the final P5 warning at pkg/proof/helpers.go::variableToBytes.\"},\n{\"cand\": \"S10\", \"drop_ok\": true, \"reason\": \"keyTag and epoch are bound on every path because the contract embeds the stored extraData[epoch][keyTag] validatorSetHash into the InputHash (ZK.sol:129-131). The missing nonzero-hash check is already reported by the final P2 warnings at circuit.go::Define and ZK.sol::verifyQuorumSig. The chain and address omission is already reported by the final warning at Settlement.sol::commitValSetHeader and is the intended replica model. The circuit does not need to bind it, so there is no further attacker action.\"}\n],\n\"warnings\": []}\n```"
+}

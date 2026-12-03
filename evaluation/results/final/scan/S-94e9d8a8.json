@@ -1,0 +1,56 @@
+[
+  {
+    "pattern": "P2",
+    "consumer_file": "nori-program/src/consensus.rs",
+    "consumer_function": "consensus_mpt_program",
+    "effect": "Sync-committee signature verification and the committed state (execution_state_root, output_store_hash) the destination chain stores",
+    "unbound_value": "genesis_root and forks (chain identity / signing domain)",
+    "explanation": "The prover supplies genesis_root and forks, which set the BLS signing domain in verify_update and verify_finality_update. Neither is in ProofOutputs or the store hash, so the destination verifier cannot check which network the proof was made for. A proof made under a different genesis_root or fork schedule yields the same public-value layout.",
+    "confidence": "M",
+    "related": [
+      "nori-primitives/src/types.rs::ProofOutputs",
+      "nori-program/src/main.rs::main",
+      "nori-primitives/src/types.rs::ProofInputs"
+    ]
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "nori-program/src/consensus.rs",
+    "consumer_function": "consensus_mpt_program",
+    "effect": "The proof commits execution_state_root and output_block_number. The destination chain trusts them as the anchor for the queue and request storage proofs, then settles the requests.",
+    "unbound_value": "execution payload header inside the finalized header (execution_state_root, output_block_number)",
+    "explanation": "The guest copies the execution state root and block number from store.finalized_header.execution() and checks no execution_branch itself. If the pinned helios verify path does not tie the execution header to the signed beacon header, the prover chooses the root that anchors every MPT proof. I could not confirm this because the dependency is not vendored.",
+    "confidence": "L",
+    "related": [
+      "nori-program/src/main.rs::main",
+      "nori-program/src/mpt.rs::verify_queue"
+    ]
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "nori-hash/src/merkle_poseidon_fixed.rs",
+    "consumer_function": "pack_request_leaf_fields",
+    "effect": "verified_requests_root is the Poseidon root the destination chain stores and later uses to settle requests",
+    "unbound_value": "slot_key (the storage slot of the target contract that supplies each leaf's value)",
+    "explanation": "The leaf hashes (target, keys_count, key_0, key_1, value) and omits slot_key, yet slot_key decides which target storage word becomes value. The guest does not check that slot_key corresponds to the committed collection keys. A queue entry whose slot_key does not match its keys gets a leaf that the consumer reads as the value for those keys but that holds another slot's value. This depends on the off-repo queue contract allowing that mismatch.",
+    "confidence": "M",
+    "related": [
+      "nori-program/src/mpt.rs::verify_queue",
+      "nori-hash/src/merkle_poseidon_fixed.rs::hash_request_leaf",
+      "nori-primitives/src/types.rs::QueueEntryProof"
+    ]
+  },
+  {
+    "pattern": "P1",
+    "consumer_file": "nori-program/src/mpt.rs",
+    "consumer_function": "verify_queue",
+    "effect": "The guest commits verified_requests_root over the leaves it builds",
+    "unbound_value": "slot_key (which target storage slot supplies each leaf's value)",
+    "explanation": "verify_queue selects the target slot with entry.slot_key (mpt.rs:343-350) and hashes the result with hash_request_leaf (352-358), which does not include slot_key. It never checks that slot_key matches entry.collection_keys, so the committed leaf does not fix which slot the value came from.",
+    "confidence": "M",
+    "related": [
+      "nori-hash/src/merkle_poseidon_fixed.rs::pack_request_leaf_fields",
+      "nori-hash/src/merkle_poseidon_fixed.rs::hash_request_leaf"
+    ]
+  }
+]

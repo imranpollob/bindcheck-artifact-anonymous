@@ -1,0 +1,254 @@
+{
+ "step": "nodrop",
+ "candidates": [
+  {
+   "cand": "L0",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "mErc20Host.mintExternal",
+    "effect": "mint",
+    "value": "source-chain state anchor (block, finality) and source contract identity",
+    "source": "absent from the journal",
+    "verdict": "UNBOUND",
+    "why": "the journal has no block, header or finality field and the consumer checks none; the source contract is identified only by address equality with the host"
+   }
+  },
+  {
+   "cand": "L1",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "mToken.__mint",
+    "effect": "mint",
+    "value": "mintTokens (shares) = mintAmount / exchangeRate",
+    "source": "exchange rate read at execution (mToken.sol:628, 649)",
+    "verdict": "UNBOUND",
+    "why": "the statement fixes the underlying amount, not the share count; there is no min-out. I found no profitable attacker action, because the 1000-share lock limits first-deposit inflation and the executor must be the sender or a role the sender or admin authorized. Not reporting."
+   }
+  },
+  {
+   "cand": "L2",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E2",
+    "fn": "mTokenGateway.outHere",
+    "effect": "transfer",
+    "value": "source-chain state anchor (Linea block, finality)",
+    "source": "absent from the journal",
+    "verdict": "UNBOUND",
+    "why": "same as E1: no anchor or finality field and no Steel validation"
+   }
+  },
+  {
+   "cand": "L3",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E4",
+    "fn": "BatchSubmitter.batchProcess",
+    "effect": "forwarded calls",
+    "value": "source-chain state anchor",
+    "source": "absent from the journal",
+    "verdict": "UNBOUND",
+    "why": "same missing anchor; the batch wrapper accepts journals with no anchor"
+   }
+  },
+  {
+   "cand": "L4",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E7",
+    "fn": "mErc20Host.liquidateExternal",
+    "effect": "liquidation",
+    "value": "source-chain state anchor",
+    "source": "absent from the journal",
+    "verdict": "UNBOUND",
+    "why": "same missing anchor"
+   }
+  },
+  {
+   "cand": "L5",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E7",
+    "fn": "Operator.liquidateCalculateSeizeTokens",
+    "effect": "seize",
+    "value": "seizeTokens",
+    "source": "oracle prices, liquidationIncentive and collateral exchange rate read at execution (Operator.sol:330-349)",
+    "verdict": "UNBOUND",
+    "why": "the statement fixes only the repay amount, so the collateral received is oracle-priced at execution with no min-seize. The liquidator is the journal sender, who is also the authorizing party, and the chosen borrower must be in shortfall (:563). I found no outsider-profitable path. Not reporting."
+   }
+  },
+  {
+   "cand": "L6",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E8",
+    "fn": "mErc20Host.repayExternal",
+    "effect": "repay",
+    "value": "source-chain state anchor",
+    "source": "absent from the journal",
+    "verdict": "UNBOUND",
+    "why": "same missing anchor"
+   }
+  },
+  {
+   "cand": "L7",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E9",
+    "fn": "ZkVerifier._verifyInput",
+    "effect": "verify only",
+    "value": "source-chain state anchor",
+    "source": "absent from the journal",
+    "verdict": "UNBOUND",
+    "why": "the wrapper validates only seal, imageId and journal hash, with no environment or anchor check; the Steel import is unused"
+   }
+  },
+  {
+   "cand": "P8",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "journal[i].sender (bytes 0-20)",
+    "consumer_meaning": "the account that deposited or borrowed on the source chain, who receives the effect and authorizes the caller",
+    "constrained": "partial",
+    "how": "The consumer uses it as the recipient and as the accumulator key (mErc20Host.sol:327, mTokenGateway.sol:196) and checks the caller against it via _checkSender. The guest's derivation from source state (presumably the getProofData view output) is not in the repo, so I can't verify it."
+   }
+  },
+  {
+   "cand": "P9",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "journal[i].accAmountIn (bytes 40-72)",
+    "consumer_meaning": "the cumulative amount supplied on the source chain; this is the cap on mint, repay and liquidate",
+    "constrained": "partial",
+    "how": "The consumer caps the amount at accAmountIn minus the stored accAmountInPerChain (mErc20Host.sol:339, :309, :365). The monotone accumulator prevents replay. No block anchor or finality is in the journal or compared. The guest is absent, so I can't verify its source-state anchoring."
+   }
+  },
+  {
+   "cand": "P10",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "journal[i].accAmountOut (bytes 72-104)",
+    "consumer_meaning": "the cumulative amount withdrawn or borrowed on the host chain; this is the cap on outHere release",
+    "constrained": "partial",
+    "how": "The consumer caps the amount at accAmountOut minus the stored accAmountOut[_sender] (mTokenGateway.sol:204). The accumulator prevents replay. Same missing anchor and finality, and the guest is absent."
+   }
+  },
+  {
+   "cand": "P11",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "journal[i].chainId (bytes 104-108)",
+    "consumer_meaning": "the source chain ID (uint32(block.chainid) in getProofData)",
+    "constrained": "partial",
+    "how": "The host checks allowedChains[_chainId] (mErc20Host.sol:334, :304, :360). The gateway checks _chainId == LINEA_CHAIN_ID (mTokenGateway.sol:201). Nothing ties the journal's chainId to the chain whose state the guest actually read. That depends on the guest, which is not in the repo."
+   }
+  },
+  {
+   "cand": "S12",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "source-chain block hash / height / finality, journal version, source-contract code",
+    "consumer_meaning": "context the consumer implicitly relies on: the accumulators come from a valid, final source state",
+    "constrained": "no",
+    "how": "None of these is a journal field, and no Steel commitment is validated on-chain (the Steel import in ZkVerifier.sol is unused). This is the same unbound value as in the PASS 1 warnings. The fix belongs on the guest side, committing the anchor, and in the consumer, comparing it."
+   }
+  }
+ ],
+ "warnings": [
+  {
+   "cand": "P11",
+   "pattern": "P2",
+   "consumer_file": "src/verifier/ZkVerifier.sol",
+   "consumer_function": "_verifyInput",
+   "effect": "mint, repay, liquidate and release are all gated on the journal chainId (allowedChains on the host, LINEA_CHAIN_ID on the gateway)",
+   "unbound_value": "journal chainId (uint32(block.chainid) from getProofData), whose link to the chain whose state the guest actually read is not committed or checked on-chain",
+   "explanation": "The wrapper checks only seal, imageId and sha256(journal), and consumers compare chainId only against an allow-list or a constant. If the guest does not bind chainId to the environment it reads, a prover can supply state from a chain or contract that merely reports an allowed chainId, and the proof stays valid. The guest is not in the repo, so this could not be confirmed.",
+   "confidence": "L",
+   "related": [
+    "src/mToken/host/mErc20Host.sol::mintExternal",
+    "src/mToken/extension/mTokenGateway.sol::outHere",
+    "src/libraries/mTokenProofDecoderLib.sol::decodeJournal"
+   ]
+  }
+ ],
+ "decisions": [
+  {
+   "cand": "L0",
+   "drop_ok": true,
+   "reason": "A final warning already reports the same unbound value (source-chain anchor and finality) at src/mToken/host/mErc20Host.sol::mintExternal."
+  },
+  {
+   "cand": "L1",
+   "drop_ok": true,
+   "reason": "A final P1 warning already reports mintTokens (share count) as unbound at mErc20Host._mintExternal, the entry to this effect path, and lists mToken.sol::__mint as related. The review also found no concrete attacker action."
+  },
+  {
+   "cand": "L2",
+   "drop_ok": true,
+   "reason": "A final warning already reports the Linea anchor and finality as unbound at src/mToken/extension/mTokenGateway.sol::outHere."
+  },
+  {
+   "cand": "L3",
+   "drop_ok": true,
+   "reason": "A final warning already reports the same unbound anchor at src/mToken/BatchSubmitter.sol::batchProcess."
+  },
+  {
+   "cand": "L4",
+   "drop_ok": true,
+   "reason": "A final warning already reports the same unbound anchor at src/mToken/host/mErc20Host.sol::liquidateExternal."
+  },
+  {
+   "cand": "L5",
+   "drop_ok": true,
+   "reason": "A final P1 warning already reports seizeTokens as unbound at mErc20Host._liquidateExternal and lists Operator.liquidateCalculateSeizeTokens as related. The review also found no outsider-profitable attacker action."
+  },
+  {
+   "cand": "L6",
+   "drop_ok": true,
+   "reason": "A final warning already reports the same unbound anchor at src/mToken/host/mErc20Host.sol::repayExternal."
+  },
+  {
+   "cand": "L7",
+   "drop_ok": true,
+   "reason": "A final warning already reports the same unbound anchor at src/verifier/ZkVerifier.sol::_verifyInput."
+  },
+  {
+   "cand": "P8",
+   "drop_ok": true,
+   "reason": "The consumer binds sender through _checkSender and uses it as the recipient and accumulator key. The row only says the guest is not in the repo, so there is no concrete attacker action. Anchoring of the source state is already covered by the final anchor warnings."
+  },
+  {
+   "cand": "P9",
+   "drop_ok": true,
+   "reason": "The only gap named is the missing block anchor and finality, which is already reported by the final warnings at _verifyInput and mintExternal. The accumulator delta is checked and prevents replay."
+  },
+  {
+   "cand": "P10",
+   "drop_ok": true,
+   "reason": "The gap named is the same missing anchor and finality, already reported at _verifyInput and outHere. The accAmountOut delta is checked and prevents replay."
+  },
+  {
+   "cand": "P11",
+   "drop_ok": false,
+   "reason": "No final warning covers the chain identity. The consumer checks only allowedChains or LINEA_CHAIN_ID against a journal field, and nothing commits that field to the chain whose state was read. The guest is not in the repo, and EXCLUSIONS item 1 explicitly does not cover uncommitted chain identity."
+  },
+  {
+   "cand": "S12",
+   "drop_ok": true,
+   "reason": "The row states it is the same unbound anchor and finality value as the final warnings, which are already reported at _verifyInput and each consumer."
+  }
+ ],
+ "info": {
+  "seconds": 28.6,
+  "cost_usd": 0.08568889999999998,
+  "is_error": false
+ },
+ "raw": "{\"decisions\": [\n{\"cand\": \"L0\", \"drop_ok\": true, \"reason\": \"A final warning already reports the same unbound value (source-chain anchor and finality) at src/mToken/host/mErc20Host.sol::mintExternal.\"},\n{\"cand\": \"L1\", \"drop_ok\": true, \"reason\": \"A final P1 warning already reports mintTokens (share count) as unbound at mErc20Host._mintExternal, the entry to this effect path, and lists mToken.sol::__mint as related. The review also found no concrete attacker action.\"},\n{\"cand\": \"L2\", \"drop_ok\": true, \"reason\": \"A final warning already reports the Linea anchor and finality as unbound at src/mToken/extension/mTokenGateway.sol::outHere.\"},\n{\"cand\": \"L3\", \"drop_ok\": true, \"reason\": \"A final warning already reports the same unbound anchor at src/mToken/BatchSubmitter.sol::batchProcess.\"},\n{\"cand\": \"L4\", \"drop_ok\": true, \"reason\": \"A final warning already reports the same unbound anchor at src/mToken/host/mErc20Host.sol::liquidateExternal.\"},\n{\"cand\": \"L5\", \"drop_ok\": true, \"reason\": \"A final P1 warning already reports seizeTokens as unbound at mErc20Host._liquidateExternal and lists Operator.liquidateCalculateSeizeTokens as related. The review also found no outsider-profitable attacker action.\"},\n{\"cand\": \"L6\", \"drop_ok\": true, \"reason\": \"A final warning already reports the same unbound anchor at src/mToken/host/mErc20Host.sol::repayExternal.\"},\n{\"cand\": \"L7\", \"drop_ok\": true, \"reason\": \"A final warning already reports the same unbound anchor at src/verifier/ZkVerifier.sol::_verifyInput.\"},\n{\"cand\": \"P8\", \"drop_ok\": true, \"reason\": \"The consumer binds sender through _checkSender and uses it as the recipient and accumulator key. The row only says the guest is not in the repo, so there is no concrete attacker action. Anchoring of the source state is already covered by the final anchor warnings.\"},\n{\"cand\": \"P9\", \"drop_ok\": true, \"reason\": \"The only gap named is the missing block anchor and finality, which is already reported by the final warnings at _verifyInput and mintExternal. The accumulator delta is checked and prevents replay.\"},\n{\"cand\": \"P10\", \"drop_ok\": true, \"reason\": \"The gap named is the same missing anchor and finality, already reported at _verifyInput and outHere. The accAmountOut delta is checked and prevents replay.\"},\n{\"cand\": \"P11\", \"drop_ok\": false, \"reason\": \"No final warning covers the chain identity. The consumer checks only allowedChains or LINEA_CHAIN_ID against a journal field, and nothing commits that field to the chain whose state was read. The guest is not in the repo, and EXCLUSIONS item 1 explicitly does not cover uncommitted chain identity.\"},\n{\"cand\": \"S12\", \"drop_ok\": true, \"reason\": \"The row states it is the same unbound anchor and finality value as the final warnings, which are already reported at _verifyInput and each consumer.\"}\n],\n\"warnings\": [\n{\"cand\": \"P11\", \"pattern\": \"P2\", \"consumer_file\": \"src/verifier/ZkVerifier.sol\", \"consumer_function\": \"_verifyInput\", \"effect\": \"mint, repay, liquidate and release are all gated on the journal chainId (allowedChains on the host, LINEA_CHAIN_ID on the gateway)\", \"unbound_value\": \"journal chainId (uint32(block.chainid) from getProofData), whose link to the chain whose state the guest actually read is not committed or checked on-chain\", \"explanation\": \"The wrapper checks only seal, imageId and sha256(journal), and consumers compare chainId only against an allow-list or a constant. If the guest does not bind chainId to the environment it reads, a prover can supply state from a chain or contract that merely reports an allowed chainId, and the proof stays valid. The guest is not in the repo, so this could not be confirmed.\", \"confidence\": \"L\", \"related\": [\"src/mToken/host/mErc20Host.sol::mintExternal\", \"src/mToken/extension/mTokenGateway.sol::outHere\", \"src/libraries/mTokenProofDecoderLib.sol::decodeJournal\"]}\n]}"
+}

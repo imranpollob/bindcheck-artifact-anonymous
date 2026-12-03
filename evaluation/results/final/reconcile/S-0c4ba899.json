@@ -1,0 +1,84 @@
+[
+  {
+    "pattern": "P2",
+    "consumer_file": "zkevm-circuits/src/pi_circuit.rs",
+    "consumer_function": "data_bytes",
+    "effect": "chunk data_hash and pi_hash preimage that the chunk proof exposes as its public instance and the batch aggregator consumes",
+    "unbound_value": "block coinbase",
+    "explanation": "The data_hash preimage covers number, timestamp, base_fee, gas_limit, num_all_txs and the tx hashes, but not coinbase. The circuit still assigns coinbase from the env-var constant COINBASE and copies it to the block table that the EVM circuit reads. It is chosen when the vkey is generated and is not pinned by the public statement. I found no attack that keeps a valid proof against one pinned vkey, so this rests on the omitted-from-digest rule.",
+    "confidence": "L",
+    "related": [
+      "zkevm-circuits/src/pi_circuit.rs::assign",
+      "zkevm-circuits/src/pi_circuit.rs::pi_bytes",
+      "zkevm-circuits/src/pi_circuit.rs::get_data_hash"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "zkevm-circuits/src/pi_circuit.rs",
+    "consumer_function": "data_bytes",
+    "effect": "chunk data_hash and pi_hash preimage that the chunk proof exposes as its public instance and the batch aggregator consumes",
+    "unbound_value": "block difficulty",
+    "explanation": "The data_hash preimage omits difficulty, while the circuit assigns it from the env-var constant DIFFICULTY and copies it to the block table read by the EVM circuit. It is fixed only by the vkey generator's configuration, not by the public statement. I found no attack against a single pinned vkey, so this rests on the omitted-from-digest rule.",
+    "confidence": "L",
+    "related": [
+      "zkevm-circuits/src/pi_circuit.rs::assign",
+      "zkevm-circuits/src/pi_circuit.rs::pi_bytes",
+      "zkevm-circuits/src/pi_circuit.rs::get_data_hash"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F1"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "zkevm-circuits/src/pi_circuit.rs",
+    "consumer_function": "assign",
+    "effect": "in-circuit construction of the data-bytes rows, data_hash, and the block table the EVM circuit reads",
+    "unbound_value": "block coinbase",
+    "explanation": "PiCircuitConfig::assign builds the data bytes and block-table rows without coinbase, then assigns coinbase from the constant COINBASE (assign_field_in_pi_ext with is_constant) and copies it into every block-table Coinbase row. The committed data_hash does not cover it, so the block context the EVM executes under is not part of the proved statement beyond the vkey's fixed column. No attack against a pinned vkey was found.",
+    "confidence": "L",
+    "related": [
+      "zkevm-circuits/src/pi_circuit.rs::data_bytes",
+      "zkevm-circuits/src/pi_circuit.rs::pi_bytes"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F0"
+  },
+  {
+    "pattern": "P2",
+    "consumer_file": "zkevm-circuits/src/pi_circuit.rs",
+    "consumer_function": "assign",
+    "effect": "in-circuit construction of the data-bytes rows, data_hash, and the block table the EVM circuit reads",
+    "unbound_value": "block difficulty",
+    "explanation": "PiCircuitConfig::assign assigns difficulty from the constant DIFFICULTY and copies it into every block-table Difficulty row, but the data bytes that feed data_hash never include it. The value is fixed only by the vkey generator's configuration, not by the public statement. No attack against a pinned vkey was found.",
+    "confidence": "L",
+    "related": [
+      "zkevm-circuits/src/pi_circuit.rs::data_bytes",
+      "zkevm-circuits/src/pi_circuit.rs::pi_bytes"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F1"
+  },
+  {
+    "pattern": "OTHER",
+    "consumer_file": "aggregator/src/aggregation/circuit.rs",
+    "consumer_function": "synthesize",
+    "effect": "batch public_input_hash and accumulator exposed as the aggregation circuit's public instance",
+    "unbound_value": "binding of the batch pi hash to the chunk snark proofs (in-circuit snark verification, chunk-digest equality with the inner instances, exposed accumulator)",
+    "explanation": "Under cargo feature disable_proof_aggregation the in-circuit snark verification (step 1), the chunk-digest equality `pi checks` (step 3) and the accumulator constrain_instance (step 4) are compiled out, so the batch pi hash is proved with no chunk proof behind it. The feature is off by default (default = []) and documented as a unit-test aid, but a vkey built with it would accept arbitrary chunk hashes. I report it because the rules say a configuration flag is not a security boundary.",
+    "confidence": "L",
+    "related": [
+      "aggregator/Cargo.toml::features",
+      "aggregator/src/core.rs::assign_batch_hashes"
+    ],
+    "source": "ledger",
+    "location_role": "primary",
+    "finding_id": "F4"
+  }
+]

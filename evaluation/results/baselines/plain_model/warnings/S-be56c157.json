@@ -1,0 +1,20 @@
+[
+  {
+    "pattern": "Unbound public-input-free witness: wall-clock slot used for light-client validation",
+    "consumer_file": "nori-program/src/consensus.rs",
+    "consumer_function": "consensus_mpt_program",
+    "effect": "Passes `expected_current_slot` to helios `verify_update` and `verify_finality_update`. These use it to accept or reject updates, for example by requiring that the signature slot is not in the future. If they pass, the program applies the updates and commits the new store hash, execution state root and storage-slot root.",
+    "unbound_value": "expected_current_slot (the ProofInputs field)",
+    "explanation": "`expected_current_slot` is a private witness read from the CBOR input. It is not committed in `ProofOutputs` and is not tied to any trusted value such as a Mina/Ethereum clock. The prover can choose it freely. Choosing a large value defeats the freshness and future-slot checks in the light-client update verification. An update or finality update that is not yet valid at the real current slot can then be accepted, and the proof still verifies. Downstream verifiers cannot detect this because the value is absent from the 228-byte public output. The prover can also use it to replay stale or premature data and advance the store hash and execution_state_root. The practical impact is limited because the sync-committee signatures still have to verify.",
+    "confidence": "medium"
+  },
+  {
+    "pattern": "Unbound public-input-free witness: fork schedule used for signature domain",
+    "consumer_file": "nori-program/src/consensus.rs",
+    "consumer_function": "consensus_mpt_program",
+    "effect": "Passes the `forks` fork-version schedule to `verify_update` and `verify_finality_update`. Helios uses it to compute the BLS signing domain and fork digest for sync-committee signatures. The result decides whether the store is advanced and the outputs are committed.",
+    "unbound_value": "forks (the Forks fork-version schedule in ProofInputs)",
+    "explanation": "`genesis_root` is committed in the proof outputs, but `forks` is not committed and is not fixed in the program. The prover supplies it as a private witness. The signing domain depends on both genesis_root and the fork versions. Because only one of the two is bound, the proof does not fix the chain or fork configuration it was verified under. A prover could pick a fork schedule that does not match mainnet. The same applies to `consensus_program`. This could be used to validate signatures or updates from a non-canonical network or fork configuration while still emitting the committed genesis_root. Exploiting this requires sync-committee signatures made under the chosen domain, so the severity is lower.",
+    "confidence": "low"
+  }
+]

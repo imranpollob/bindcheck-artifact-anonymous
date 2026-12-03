@@ -1,0 +1,38 @@
+[
+  {
+    "pattern": "Public input not bound to the computation (proof circuit constrains nothing about the public input)",
+    "consumer_file": "contracts/contracts/ZkEvmV2.sol",
+    "consumer_function": "_finalizeBlocks / _verifyProof (finalizeBlocks)",
+    "effect": "After the PLONK verifier accepts, the contract has already written the state root hashes for each block, advanced currentL2BlockNumber and currentTimestamp, marked L1->L2 messages as received, and registered L2->L1 message hashes as claimable.",
+    "unbound_value": "The single public input, keccak(blockHashes, firstBlockNumber, timestampHashes, hashOfRootHashes) mod R, and so every block root hash, tx, log and timestamp the operator supplies.",
+    "explanation": "The only circuit the verifier checks is prover/backend/prover/circuit.go `TestCircuit.Define`. It has one public input X and one secret X5, and enforces only X^5 == X5. X5 is a free witness, and x -> x^5 is a permutation on Fr, so a proof exists for any X. The circuit never ties X to a zkEVM execution, the Wizard/zkevm IOP, the state-manager traces or the transactions. `Commit(c.X)` produces a commitment that nothing uses. In `coordinator/craft.go`, `runProver` computes X from off-chain data and proves X^5 without verifying any execution. The contract's input hash is therefore not bound to valid L2 execution. An operator, or anyone who can produce a proof (the SRS uses the known secret 42, and the prover is available), can pick arbitrary block data, compute the hash, and prove it with the trivial circuit. This lets them finalize fake state roots, forge L2->L1 withdrawal message hashes to drain the bridge, and mark arbitrary L1->L2 messages as received.",
+    "confidence": "high"
+  },
+  {
+    "pattern": "Prover SRS generated from a known secret (trusted setup trapdoor public)",
+    "consumer_file": "prover/backend/prover/circuit.go",
+    "consumer_function": "GenSetup",
+    "effect": "Produces the proving and verifying keys, and the Solidity verifier deployed on L1 uses that verifying key to accept proofs and finalize blocks.",
+    "unbound_value": "The KZG SRS toxic waste (tau = 42), so the commitments and openings are not binding.",
+    "explanation": "kzg.NewSRS(16, big.NewInt(42)) uses a hard-coded, publicly known tau. Anyone can forge KZG openings and therefore PLONK proofs for any public input, even if the circuit were meaningful. The proof does not bind the public input to any statement.",
+    "confidence": "medium"
+  },
+  {
+    "pattern": "Batch-reception transaction identity not enforced in the proof; consumer trusts the decoded transaction",
+    "consumer_file": "contracts/contracts/ZkEvmV2.sol",
+    "consumer_function": "_processBlockTransactions",
+    "effect": "Decodes the transaction at each operator-supplied batchReceptionIndices[i] and calls _updateL1L2MessageStatusToReceived with the message hashes extracted from its calldata. This changes L1->L2 message status on L1.",
+    "unbound_value": "The batchReceptionIndices and the content of the transactions they point to (recipient, selector, sender). The contract does not check that the transaction targets the L2 bridge or has the expected selector.",
+    "explanation": "The contract only hashes the transactions and indices into the public input. The checks that the transaction goes to the L2 bridge and uses the addL1L2MessageHashes selector run off-circuit in the Go function `MustLookLikeABatchReceptionTx`, and the circuit enforces nothing. Because the proof only constrains X^5 == X5, an operator can designate any transaction as an anchoring transaction and mark arbitrary L1 message hashes as received.",
+    "confidence": "medium"
+  },
+  {
+    "pattern": "L2->L1 message hash inside log not bound to the log's fields",
+    "consumer_file": "contracts/contracts/ZkEvmV2.sol",
+    "consumer_function": "_processBlockLogs",
+    "effect": "Decodes the messageHash from each operator-supplied log and calls _addL2L1MessageHash, which makes that hash claimable on L1 (withdrawals and messages).",
+    "unbound_value": "messageHash inside the abi-encoded log. It is neither recomputed from (from, to, fee, value, salt, calldata) nor constrained by the proof.",
+    "explanation": "The contract trusts the messageHash field of the log. The proof only binds the keccak of the log, and in this application the proof binds nothing. Even with a real zkEVM circuit, nothing proves that the log came from the genuine L2 bridge contract or that the hash matches the other fields. An arbitrary log can therefore mint a claimable message hash.",
+    "confidence": "low"
+  }
+]

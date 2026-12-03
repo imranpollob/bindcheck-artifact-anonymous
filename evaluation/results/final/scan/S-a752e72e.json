@@ -1,0 +1,31 @@
+[
+  {
+    "pattern": "OTHER",
+    "consumer_file": "src/abstract/WorldIDBridge.sol",
+    "consumer_function": "checkValidRoot",
+    "effect": "verifyProof returns without reverting, so integrators treat the proof as valid and act on it (gated access, claims, votes)",
+    "unbound_value": "validity result for non-latest unexpired roots: checkValidRoot returns the default false instead of true, so verifyProof skips the Semaphore verifier and the proof, nullifierHash, signalHash and externalNullifierHash are never checked",
+    "explanation": "For any root that is in rootHistory and not yet expired, but not the latest, checkValidRoot passes both revert guards (WorldIDBridge.sol:141-148) and falls off the end of the function, returning the default false. verifyProof only calls semaphoreVerifier.verifyProof when that result is true, so an attacker passing a recent historical root (or 0 right after the first root) with a zero proof and an arbitrary nullifier, signal and external nullifier gets a non-reverting call. Every consumer of IWorldID.verifyProof on Optimism and Polygon accepts a forged proof for that window, including fresh nullifiers for repeated claims.",
+    "confidence": "H",
+    "related": [
+      "src/abstract/WorldIDBridge.sol::verifyProof",
+      "src/abstract/WorldIDBridge.sol::_receiveRoot",
+      "src/OpWorldID.sol::receiveRoot",
+      "src/PolygonWorldID.sol::_processMessageFromRoot"
+    ]
+  },
+  {
+    "pattern": "OTHER",
+    "consumer_file": "src/abstract/WorldIDBridge.sol",
+    "consumer_function": "verifyProof",
+    "effect": "acceptance of a proof that was never verified",
+    "unbound_value": "proof and the full public-input vector (nullifierHash, signalHash, externalNullifierHash), skipped by `if (checkValidRoot(root))`",
+    "explanation": "verifyProof treats the boolean from checkValidRoot as a gate on verification instead of requiring true and reverting otherwise (WorldIDBridge.sol:173-177). When the root is valid but not the latest, no verifier call is made and the function returns normally, so the caller-supplied proof and public inputs bind nothing. A caller chooses the gate by choosing the root.",
+    "confidence": "H",
+    "related": [
+      "src/abstract/WorldIDBridge.sol::checkValidRoot",
+      "src/OpWorldID.sol::receiveRoot",
+      "src/PolygonWorldID.sol::_processMessageFromRoot"
+    ]
+  }
+]

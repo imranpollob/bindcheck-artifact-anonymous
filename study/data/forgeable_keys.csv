@@ -1,0 +1,5 @@
+sample,unit,total,with_key_parsed,gamma_equals_delta
+open-source application families on GitHub,families,277,142,18
+open-source application families on GitHub,parsed verification keys,654,344,56
+"verified contracts on Sourcify, 7 chains, snapshot 2026-11-03",deployed verifier contracts,1027,,43
+"verified contracts on Sourcify, 7 chains, snapshot 2026-11-03","of those, holding a native balance",43,,0

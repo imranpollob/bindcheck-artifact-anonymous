@@ -1,0 +1,42 @@
+{
+ "step": "multiloc",
+ "findings": [
+  {
+   "warnings": [
+    0,
+    1,
+    2
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "src/lightclient/LightClient.sol",
+     "function": "step"
+    },
+    {
+     "role": "check-site",
+     "file": "src/lightclient/LightClient.sol",
+     "function": "zkLightClientStep"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    3
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "src/amb/TargetAMB.sol",
+     "function": "_executeMessage"
+    }
+   ]
+  }
+ ],
+ "info": {
+  "seconds": 7.2,
+  "cost_usd": 0.0342489,
+  "is_error": false
+ },
+ "raw": "{\"findings\": [{\"warnings\": [0, 1, 2], \"locations\": [{\"role\": \"consumer\", \"file\": \"src/lightclient/LightClient.sol\", \"function\": \"step\"}, {\"role\": \"check-site\", \"file\": \"src/lightclient/LightClient.sol\", \"function\": \"zkLightClientStep\"}]}, {\"warnings\": [3], \"locations\": [{\"role\": \"consumer\", \"file\": \"src/amb/TargetAMB.sol\", \"function\": \"_executeMessage\"}]}]}"
+}

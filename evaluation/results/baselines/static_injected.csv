@@ -1,0 +1,15 @@
+tool,pattern,supported,loose,strict,unsupported
+Slither,P1,2,0,0,2
+Slither,P2,4,0,0,4
+Slither,P3,2,2,0,3
+Slither,P4,4,0,0,1
+Slither,P5,3,0,0,2
+Mythril,P1,4,0,0,0
+Mythril,P2,6,0,0,2
+Mythril,P3,3,0,0,2
+Mythril,P4,5,0,0,0
+Mythril,P5,5,0,0,0
+circomspect,P2,1,1,1,0
+Picus,P2,1,0,0,0
+nargo check,P2,1,1,0,0
+nargo check,P3,2,1,0,0

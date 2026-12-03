@@ -1,0 +1,111 @@
+{
+ "step": "multiloc",
+ "findings": [
+  {
+   "warnings": [
+    0,
+    1
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "zkevm-circuits/src/state_circuit/constraint_builder.rs",
+     "function": "build_account_constraints"
+    },
+    {
+     "role": "consumer",
+     "file": "zkevm-circuits/src/state_circuit/constraint_builder.rs",
+     "function": "build_account_storage_constraints"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    2
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "zkevm-circuits/src/pi_circuit.rs",
+     "function": "connect_export"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    3,
+    8
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "aggregator/src/aggregation/circuit.rs",
+     "function": "synthesize"
+    },
+    {
+     "role": "consumer",
+     "file": "aggregator/src/core.rs",
+     "function": "conditional_constraints"
+    },
+    {
+     "role": "helper",
+     "file": "aggregator/src/chunk.rs",
+     "function": "extract_hash_preimage"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    4
+   ],
+   "locations": [
+    {
+     "role": "helper",
+     "file": "aggregator/src/aggregation/rlc/gates.rs",
+     "function": "rlc_with_flag"
+    },
+    {
+     "role": "consumer",
+     "file": "aggregator/src/core.rs",
+     "function": "conditional_constraints"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    5
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "zkevm-circuits/src/pi_circuit.rs",
+     "function": "assign"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    6,
+    7
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "zkevm-circuits/src/pi_circuit.rs",
+     "function": "assign"
+    },
+    {
+     "role": "helper",
+     "file": "zkevm-circuits/src/pi_circuit.rs",
+     "function": "pi_bytes"
+    }
+   ]
+  }
+ ],
+ "info": {
+  "seconds": 17.1,
+  "cost_usd": 0.0641729,
+  "is_error": false
+ },
+ "raw": "```json\n{\"findings\": [\n{\"warnings\": [0, 1], \"locations\": [\n{\"role\": \"proof-side\", \"file\": \"zkevm-circuits/src/state_circuit/constraint_builder.rs\", \"function\": \"build_account_constraints\"},\n{\"role\": \"consumer\", \"file\": \"zkevm-circuits/src/state_circuit/constraint_builder.rs\", \"function\": \"build_account_storage_constraints\"}\n]},\n{\"warnings\": [2], \"locations\": [\n{\"role\": \"consumer\", \"file\": \"zkevm-circuits/src/pi_circuit.rs\", \"function\": \"connect_export\"}\n]},\n{\"warnings\": [3, 8], \"locations\": [\n{\"role\": \"proof-side\", \"file\": \"aggregator/src/aggregation/circuit.rs\", \"function\": \"synthesize\"},\n{\"role\": \"consumer\", \"file\": \"aggregator/src/core.rs\", \"function\": \"conditional_constraints\"},\n{\"role\": \"helper\", \"file\": \"aggregator/src/chunk.rs\", \"function\": \"extract_hash_preimage\"}\n]},\n{\"warnings\": [4], \"locations\": [\n{\"role\": \"helper\", \"file\": \"aggregator/src/aggregation/rlc/gates.rs\", \"function\": \"rlc_with_flag\"},\n{\"role\": \"consumer\", \"file\": \"aggregator/src/core.rs\", \"function\": \"conditional_constraints\"}\n]},\n{\"warnings\": [5], \"locations\": [\n{\"role\": \"consumer\", \"file\": \"zkevm-circuits/src/pi_circuit.rs\", \"function\": \"assign\"}\n]},\n{\"warnings\": [6, 7], \"locations\": [\n{\"role\": \"consumer\", \"file\": \"zkevm-circuits/src/pi_circuit.rs\", \"function\": \"assign\"},\n{\"role\": \"helper\", \"file\": \"zkevm-circuits/src/pi_circuit.rs\", \"function\": \"pi_bytes\"}\n]}\n]}\n```"
+}

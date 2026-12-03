@@ -1,0 +1,3 @@
+set,applications_scanned,applications_with_findings,findings,confirmed_new,confirmed_known,likely_false,undecided,undecided_likely_real
+A+B,16,12,38,7,1,6,24,13
+C1+C2,32,,59,2,2,0,55,

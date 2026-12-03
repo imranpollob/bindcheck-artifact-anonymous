@@ -1,0 +1,174 @@
+{
+ "step": "nodrop",
+ "candidates": [
+  {
+   "cand": "L0",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X2",
+    "fn": "CanoeSp1CCVerifier.validate_cert_receipt",
+    "effect": "accept proof / validity_entries (a valid cert can be recorded as invalid)",
+    "value": "chain config / genesis (fork schedule)",
+    "source": "EvmSketchInput genesis, prover input",
+    "verdict": "UNBOUND",
+    "why": "Concrete path: a custom genesis with the real chain id passes main.rs:41 and :91. chainConfigHash is dropped, so the journal for `output=false` still matches the consumer's rebuilt journal. Whether a real fork schedule flips the verdict depends on the sp1-cc and verifier-contract internals, which I can't read."
+   }
+  },
+  {
+   "cand": "L1",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X2",
+    "fn": "CanoeSp1CCVerifier.validate_cert_receipt",
+    "effect": "accept proof / validity_entries",
+    "value": "proof and journal in non-zkVM builds",
+    "source": "cfg(not target_os=zkvm)",
+    "verdict": "UNBOUND",
+    "why": "The native branch returns Ok(()) with no proof check, unlike the Steel native branch. The earlier EXCLUDED reason (off-chain host or test path) is withdrawn: it is a library verifier, and a deployment choice is not a security boundary (verdict discipline 3)."
+   }
+  },
+  {
+   "cand": "L2",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X3",
+    "fn": "from_witness",
+    "effect": "encoded payload accepted against cert KZG commitment",
+    "value": "G1 commitment (raw U256 vs mod Fq)",
+    "source": "cert.get_kzg_commitment()",
+    "verdict": "UNBOUND",
+    "why": "batch_verify reduces mod Fq (preloaded_eigenda_provider.rs:185-188) and nothing rejects x >= p. The earlier UNKNOWN was resolved against me: I can cite no check, and 'needs a signed non-canonical header' is not a valid reason."
+   }
+  },
+  {
+   "cand": "L3",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X3",
+    "fn": "from_witness",
+    "effect": "validity_entries",
+    "value": "verifier_address (CertValidity)",
+    "source": "witness, unless the wrapper overwrites it",
+    "verdict": "UNBOUND",
+    "why": "from_witness passes witness-supplied CertValidity into the journal rebuild. A prover who picks the verifier address can prove a call to a contract that returns true. Only the wrapper at zkvm-verification:44 fixes it."
+   }
+  },
+  {
+   "cand": "L4",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X3",
+    "fn": "from_witness",
+    "effect": "validity_entries",
+    "value": "l1_head_block_hash (CertValidity)",
+    "source": "witness, unless the wrapper overwrites it",
+    "verdict": "UNBOUND",
+    "why": "The anchor block is prover-chosen on this entry. The wrapper overwrites it at zkvm-verification:42."
+   }
+  },
+  {
+   "cand": "L5",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X3",
+    "fn": "from_witness",
+    "effect": "validity_entries",
+    "value": "l1_chain_id (CertValidity)",
+    "source": "witness, unless the wrapper overwrites it",
+    "verdict": "UNBOUND",
+    "why": "The chain is prover-chosen on this entry. The wrapper overwrites it at zkvm-verification:43."
+   }
+  },
+  {
+   "cand": "L6",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X3",
+    "fn": "from_witness",
+    "effect": "encoded_payload_entries",
+    "value": "payload symbol length vs cert commitment.length",
+    "source": "witness",
+    "verdict": "UNBOUND",
+    "why": "The oracle path fixes the length to the cert's `length` field (eigenda_provider.rs:128-136). The preloaded path (preloaded_eigenda_provider.rs:95-107) checks only the KZG pairing and never compares `len_symbols()` with `get_num_field_element()`."
+   }
+  },
+  {
+   "cand": "L7",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X3",
+    "fn": "from_witness",
+    "effect": "validity_entries",
+    "value": "verifier_address / l1_head_block_hash / l1_chain_id",
+    "source": "witness",
+    "verdict": "UNBOUND",
+    "why": "Not exploitable through the repo's only production caller, which overwrites all three at zkvm-verification/src/lib.rs:41-47. The pub API still takes them from the witness."
+   }
+  },
+  {
+   "cand": "S8",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "(absent) chainConfigHash / genesis fork schedule",
+    "consumer_meaning": "The EVM rules of the chain with that chain id.",
+    "constrained": "no",
+    "how": "`public_vals.chainConfigHash` is returned by `executor.execute` and never read. It is not in `Journal` and not in `to_journals_bytes`. The prover chooses the genesis, so the fork schedule is free."
+   }
+  }
+ ],
+ "warnings": [],
+ "decisions": [
+  {
+   "cand": "L0",
+   "drop_ok": true,
+   "reason": "Final warning 2 reports the same unbound value (chain config / genesis fork schedule) at canoe/sp1-cc/verifier/src/lib.rs::validate_cert_receipt."
+  },
+  {
+   "cand": "L1",
+   "drop_ok": true,
+   "reason": "Final warning 3 (P4) reports the unchecked proof and journal in non-zkVM builds at canoe/sp1-cc/verifier/src/lib.rs::validate_cert_receipt, the same location."
+  },
+  {
+   "cand": "L2",
+   "drop_ok": true,
+   "reason": "Final warning 8 reports the same raw-vs-mod-Fq G1 commitment value at crates/proof/src/preloaded_eigenda_provider.rs::from_witness, the same location. Warning 7 covers it at batch_verify."
+  },
+  {
+   "cand": "L3",
+   "drop_ok": true,
+   "reason": "Final warning 4 reports CertValidity.verifier_address at crates/proof/src/preloaded_eigenda_provider.rs::from_witness, the same location."
+  },
+  {
+   "cand": "L4",
+   "drop_ok": true,
+   "reason": "Final warning 5 reports CertValidity.l1_head_block_hash at crates/proof/src/preloaded_eigenda_provider.rs::from_witness, the same location."
+  },
+  {
+   "cand": "L5",
+   "drop_ok": true,
+   "reason": "Final warning 6 reports CertValidity.l1_chain_id at crates/proof/src/preloaded_eigenda_provider.rs::from_witness, the same location."
+  },
+  {
+   "cand": "L6",
+   "drop_ok": true,
+   "reason": "Final warning 9 reports the payload length versus cert commitment.length at crates/proof/src/preloaded_eigenda_provider.rs::from_witness, the same location."
+  },
+  {
+   "cand": "L7",
+   "drop_ok": true,
+   "reason": "This row is the combined form of verifier_address, l1_head_block_hash and l1_chain_id. Final warnings 4, 5 and 6 report each of them at from_witness, the same location. It is not dropped for the wrapper's overwrite, only because the warnings already exist."
+  },
+  {
+   "cand": "S8",
+   "drop_ok": true,
+   "reason": "Final warning 1 reports the chainConfigHash / genesis fork schedule left unbound at canoe/sp1-cc/client/src/main.rs::main, the same location."
+  }
+ ],
+ "info": {
+  "seconds": 9.1,
+  "cost_usd": 0.0638369,
+  "is_error": false
+ },
+ "raw": "{\"decisions\": [{\"cand\": \"L0\", \"drop_ok\": true, \"reason\": \"Final warning 2 reports the same unbound value (chain config / genesis fork schedule) at canoe/sp1-cc/verifier/src/lib.rs::validate_cert_receipt.\"}, {\"cand\": \"L1\", \"drop_ok\": true, \"reason\": \"Final warning 3 (P4) reports the unchecked proof and journal in non-zkVM builds at canoe/sp1-cc/verifier/src/lib.rs::validate_cert_receipt, the same location.\"}, {\"cand\": \"L2\", \"drop_ok\": true, \"reason\": \"Final warning 8 reports the same raw-vs-mod-Fq G1 commitment value at crates/proof/src/preloaded_eigenda_provider.rs::from_witness, the same location. Warning 7 covers it at batch_verify.\"}, {\"cand\": \"L3\", \"drop_ok\": true, \"reason\": \"Final warning 4 reports CertValidity.verifier_address at crates/proof/src/preloaded_eigenda_provider.rs::from_witness, the same location.\"}, {\"cand\": \"L4\", \"drop_ok\": true, \"reason\": \"Final warning 5 reports CertValidity.l1_head_block_hash at crates/proof/src/preloaded_eigenda_provider.rs::from_witness, the same location.\"}, {\"cand\": \"L5\", \"drop_ok\": true, \"reason\": \"Final warning 6 reports CertValidity.l1_chain_id at crates/proof/src/preloaded_eigenda_provider.rs::from_witness, the same location.\"}, {\"cand\": \"L6\", \"drop_ok\": true, \"reason\": \"Final warning 9 reports the payload length versus cert commitment.length at crates/proof/src/preloaded_eigenda_provider.rs::from_witness, the same location.\"}, {\"cand\": \"L7\", \"drop_ok\": true, \"reason\": \"This row is the combined form of verifier_address, l1_head_block_hash and l1_chain_id. Final warnings 4, 5 and 6 report each of them at from_witness, the same location. It is not dropped for the wrapper's overwrite, only because the warnings already exist.\"}, {\"cand\": \"S8\", \"drop_ok\": true, \"reason\": \"Final warning 1 reports the chainConfigHash / genesis fork schedule left unbound at canoe/sp1-cc/client/src/main.rs::main, the same location.\"}], \"warnings\": []}"
+}

@@ -1,0 +1,239 @@
+{
+ "step": "nodrop",
+ "candidates": [
+  {
+   "cand": "W0",
+   "kind": "withdrawn-warning",
+   "warning": {
+    "pattern": "P2",
+    "consumer_file": "contracts/contracts/abstract/SelfVerificationRoot.sol",
+    "consumer_function": "verifySelfProof",
+    "effect": "hub.verify then customVerificationHook (app access grant or registration)",
+    "unbound_value": "verification config id (userContextData[0:32]), which selects the age, forbidden-country and OFAC policy",
+    "explanation": "verifySelfProof forwards the caller's userContextData, so the prover picks the configId (it is hashed into user_identifier, so it is fixed by the proof, but chosen by the user, not the app). The app can choose neither a config nor a pinned id. A user who picks an unset or permissive config skips every policy check.",
+    "confidence": "H",
+    "related": [
+     "contracts/contracts/IdentityVerificationHubImplV2.sol::_executeVerificationFlow",
+     "contracts/contracts/IdentityVerificationHubImplV2.sol::_getVerificationConfigById",
+     "contracts/contracts/abstract/SelfVerificationRoot.sol::onVerificationSuccess"
+    ]
+   }
+  },
+  {
+   "cand": "L1",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "IdentityVerificationHubImplV2._basicVerification",
+    "effect": "OFAC non-membership result consumed by CustomVerifier / app",
+    "value": "ofac_passportno_smt_root, ofac_namedob_smt_root, ofac_nameyob_smt_root",
+    "source": "pubSignals[16..18]",
+    "verdict": "UNBOUND",
+    "why": "never compared to registry OFAC roots; V1 did via checkOfacRoots, V2 has no call"
+   }
+  },
+  {
+   "cand": "L2",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "IdentityVerificationHubImplV2._executeVerificationFlow",
+    "effect": "policy enforced by CustomVerifier",
+    "value": "configId / config",
+    "source": "userContextData[0:32] (prover-chosen); unset id gives empty config",
+    "verdict": "UNBOUND",
+    "why": "app never pins configId; hub does not check config existence; no configId in the callback output"
+   }
+  },
+  {
+   "cand": "L3",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "CustomVerifier.verifyIdCard",
+    "effect": "OFAC enforcement",
+    "value": "ofacEnabled slot mapping for ID cards",
+    "source": "config",
+    "verdict": "UNBOUND",
+    "why": "CustomVerifier.sol:144-152 shifts positions ([0] to DOB, [1] to YOB, [2] ignored); the config is shared across document types"
+   }
+  },
+  {
+   "cand": "L4",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "IdentityVerificationHubImplV2 vs IdentityVerificationHubImplV1",
+    "effect": "disclose checks",
+    "value": "sibling-variant checks",
+    "source": "-",
+    "verdict": "UNBOUND",
+    "why": "V1 _verifyVcAndDiscloseProof calls checkOfacRoots (IdentityVerificationHubImplV1.sol:~549). V2 _basicVerification lacks it even though both registries expose checkOfacRoots (IdentityRegistryIdCardImplV1.sol:279-281); already warned"
+   }
+  },
+  {
+   "cand": "L5",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "CustomVerifier.verifyPassport/verifyIdCard",
+    "effect": "forbidden-country policy",
+    "value": "forbiddenCountriesListPacked",
+    "source": "pubSignals words compared to config",
+    "verdict": "UNBOUND",
+    "why": "packed words do not fix the per-entry values the circuit tested; non-byte entries can alias a forbidden triple"
+   }
+  },
+  {
+   "cand": "L6",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E23",
+    "fn": "SelfVerificationRoot.verifySelfProof",
+    "effect": "hub.verify",
+    "value": "configId (userContextData[0:32])",
+    "source": "caller arg",
+    "verdict": "UNBOUND",
+    "why": "app forwards the caller's userContextData without pinning the config id"
+   }
+  },
+  {
+   "cand": "P7",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "revealedData_packed OFAC bytes 90-92 / ofac_passportno_smt_root, ofac_namedob_smt_root, ofac_nameyob_smt_root",
+    "consumer_meaning": "OFAC non-membership against the registry's sanctions SMT roots",
+    "constrained": "partial",
+    "how": "the circuit constrains the result against the root it is given (SMTVerify in ofac_*.circom, smt.circom), but the root is a free public input: V2 consumer never compares it to the registry root (see the pass 1 warnings); `depth` is `<--`-assigned (smt.circom, exclusion 1)"
+   }
+  },
+  {
+   "cand": "P8",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S2",
+    "public": "ofac_namedob_smt_root, ofac_nameyob_smt_root",
+    "consumer_meaning": "registry sanctions SMT roots",
+    "constrained": "partial",
+    "how": "constrained inside the circuit, but never compared by the V2 hub (pass 1 warnings)"
+   }
+  },
+  {
+   "cand": "P9",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "attestation_id / chain / hub address (domain)",
+    "consumer_meaning": "proof valid only for this document type, chain and hub",
+    "constrained": "partial",
+    "how": "chain is bound via destChainId inside userContextData, which is hashed into user_identifier and compared with block.chainid. The hub or app address is not in the statement. The scope value is the only app domain, and an app chooses it freely (SelfVerificationRoot constructor). A different app that picks the same scope accepts the same proof, but only for itself. Document type is fixed by the verifier and registry chosen via header.attestationId."
+   }
+  },
+  {
+   "cand": "P10",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S2",
+    "public": "forbidden_countries_list_packed[0..3]",
+    "consumer_meaning": "as for S1 (ID card)",
+    "constrained": "partial",
+    "how": "ProveCountryIsNotInList_ID has the same missing range check"
+   }
+  }
+ ],
+ "warnings": [
+  {
+   "cand": "L2",
+   "pattern": "P2",
+   "consumer_file": "contracts/contracts/IdentityVerificationHubImplV2.sol",
+   "consumer_function": "_executeVerificationFlow",
+   "effect": "policy (age, forbidden countries, OFAC) enforced by CustomVerifier before the app hook",
+   "unbound_value": "configId / config taken from userContextData[0:32] (prover-chosen); an unset id yields an empty config",
+   "explanation": "The hub loads the config from the caller-supplied configId without checking that the config exists or that the app expects it. The callback output carries no configId. A user who picks an unset id gets a valid proof accepted with no policy checks, and the app cannot detect it.",
+   "confidence": "H",
+   "related": [
+    "contracts/contracts/abstract/SelfVerificationRoot.sol::verifySelfProof",
+    "contracts/contracts/IdentityVerificationHubImplV2.sol::_getVerificationConfigById",
+    "contracts/contracts/libraries/CustomVerifier.sol::customVerify"
+   ]
+  },
+  {
+   "cand": "P7",
+   "pattern": "P2",
+   "consumer_file": "circuits/circuits/disclose/vc_and_disclose.circom",
+   "consumer_function": "VC_AND_DISCLOSE",
+   "effect": "OFAC non-membership flags in revealedData_packed delivered to the app hook via verify()",
+   "unbound_value": "ofac_passportno_smt_root, ofac_namedob_smt_root and ofac_nameyob_smt_root, which are free public inputs (also ofac_namedob/nameyob roots in VC_AND_DISCLOSE_ID, merged from P8)",
+   "explanation": "The circuit proves non-membership only against whatever SMT root the prover supplies, and the V2 hub never compares those roots to the registry's roots. A sanctioned holder can build an SMT that excludes them and still produce a valid proof with a clean OFAC result. The proof does not fix this, because the meaning of the roots is not committed.",
+   "confidence": "M",
+   "related": [
+    "circuits/circuits/disclose/vc_and_disclose_id.circom::VC_AND_DISCLOSE_ID",
+    "contracts/contracts/IdentityVerificationHubImplV2.sol::_basicVerification"
+   ]
+  }
+ ],
+ "decisions": [
+  {
+   "cand": "W0",
+   "drop_ok": true,
+   "reason": "A final warning already reports the same unbound value (configId from userContextData[0:32]) at the same location, SelfVerificationRoot.sol::verifySelfProof."
+  },
+  {
+   "cand": "L1",
+   "drop_ok": true,
+   "reason": "Final warnings already report all three OFAC SMT roots (pubSignals[16..18]) at IdentityVerificationHubImplV2.sol::_basicVerification."
+  },
+  {
+   "cand": "L2",
+   "drop_ok": false,
+   "reason": "The row's location is _executeVerificationFlow. The final warnings for this value sit at verifySelfProof and _getVerificationConfigById, which are different functions, so the same-location rule is not met."
+  },
+  {
+   "cand": "L3",
+   "drop_ok": true,
+   "reason": "A final P5 warning already reports the ofacEnabled slot-mapping mismatch at CustomVerifier.sol::verifyIdCard."
+  },
+  {
+   "cand": "L4",
+   "drop_ok": true,
+   "reason": "This is the V1-vs-V2 comparison for the same missing checkOfacRoots call. The row itself says 'already warned', and the V2 location, _basicVerification, has final warnings for the same roots."
+  },
+  {
+   "cand": "L5",
+   "drop_ok": true,
+   "reason": "Final P5 warnings already report forbiddenCountriesListPacked aliasing at both CustomVerifier.sol::verifyPassport and CustomVerifier.sol::verifyIdCard."
+  },
+  {
+   "cand": "L6",
+   "drop_ok": true,
+   "reason": "A final warning already reports the same configId at the same location, SelfVerificationRoot.sol::verifySelfProof."
+  },
+  {
+   "cand": "P7",
+   "drop_ok": false,
+   "reason": "The row's location is the circuit VC_AND_DISCLOSE. The OFAC roots are free public inputs that the consumer never compares, and the existing warnings sit at the hub function _basicVerification, so the locations differ and the circuit value stays unreported. The depth '<--' remark is a circuit-internal sizing issue (exclusion 1: 'unconstrained circuit size parameters') and is not reported."
+  },
+  {
+   "cand": "P8",
+   "drop_ok": false,
+   "reason": "This is the same unbound OFAC roots (name+DOB and name+YOB) in the ID-card circuit, merged with P7 under one warning. The existing warnings are at the hub function _basicVerification, which differs in location."
+  },
+  {
+   "cand": "P9",
+   "drop_ok": true,
+   "reason": "There is no concrete attacker action. The chain is bound through the hashed user_identifier. The scope is chosen by the app, so a different app that picks the same scope accepts the proof only for itself. Exclusion 9: 'Generic best-practice warnings ... when the verifier already binds every argument the app acts on and no concrete consumer misuses it.'"
+  },
+  {
+   "cand": "P10",
+   "drop_ok": true,
+   "reason": "A final P5 warning already reports the same missing byte range check on forbidden_countries_list entries at ProveCountryIsNotInList_ID in proveCountryIsNotInList.circom."
+  }
+ ],
+ "info": {
+  "seconds": 45.3,
+  "cost_usd": 0.1170429,
+  "is_error": false
+ },
+ "raw": "{\"decisions\":[{\"cand\":\"W0\",\"drop_ok\":true,\"reason\":\"A final warning already reports the same unbound value (configId from userContextData[0:32]) at the same location, SelfVerificationRoot.sol::verifySelfProof.\"},{\"cand\":\"L1\",\"drop_ok\":true,\"reason\":\"Final warnings already report all three OFAC SMT roots (pubSignals[16..18]) at IdentityVerificationHubImplV2.sol::_basicVerification.\"},{\"cand\":\"L2\",\"drop_ok\":false,\"reason\":\"The row's location is _executeVerificationFlow. The final warnings for this value sit at verifySelfProof and _getVerificationConfigById, which are different functions, so the same-location rule is not met.\"},{\"cand\":\"L3\",\"drop_ok\":true,\"reason\":\"A final P5 warning already reports the ofacEnabled slot-mapping mismatch at CustomVerifier.sol::verifyIdCard.\"},{\"cand\":\"L4\",\"drop_ok\":true,\"reason\":\"This is the V1-vs-V2 comparison for the same missing checkOfacRoots call. The row itself says 'already warned', and the V2 location, _basicVerification, has final warnings for the same roots.\"},{\"cand\":\"L5\",\"drop_ok\":true,\"reason\":\"Final P5 warnings already report forbiddenCountriesListPacked aliasing at both CustomVerifier.sol::verifyPassport and CustomVerifier.sol::verifyIdCard.\"},{\"cand\":\"L6\",\"drop_ok\":true,\"reason\":\"A final warning already reports the same configId at the same location, SelfVerificationRoot.sol::verifySelfProof.\"},{\"cand\":\"P7\",\"drop_ok\":false,\"reason\":\"The row's location is the circuit VC_AND_DISCLOSE. The OFAC roots are free public inputs that the consumer never compares, and the existing warnings sit at the hub function _basicVerification, so the locations differ and the circuit value stays unreported. The depth '<--' remark is a circuit-internal sizing issue (exclusion 1: 'unconstrained circuit size parameters') and is not reported.\"},{\"cand\":\"P8\",\"drop_ok\":false,\"reason\":\"This is the same unbound OFAC roots (name+DOB and name+YOB) in the ID-card circuit, merged with P7 under one warning. The existing warnings are at the hub function _basicVerification, which differs in location.\"},{\"cand\":\"P9\",\"drop_ok\":true,\"reason\":\"There is no concrete attacker action. The chain is bound through the hashed user_identifier. The scope is chosen by the app, so a different app that picks the same scope accepts the proof only for itself. Exclusion 9: 'Generic best-practice warnings ... when the verifier already binds every argument the app acts on and no concrete consumer misuses it.'\"},{\"cand\":\"P10\",\"drop_ok\":true,\"reason\":\"A final P5 warning already reports the same missing byte range check on forbidden_countries_list entries at ProveCountryIsNotInList_ID in proveCountryIsNotInList.circom.\"}],\"warnings\":[{\"cand\":\"L2\",\"pattern\":\"P2\",\"consumer_file\":\"contracts/contracts/IdentityVerificationHubImplV2.sol\",\"consumer_function\":\"_executeVerificationFlow\",\"effect\":\"policy (age, forbidden countries, OFAC) enforced by CustomVerifier before the app hook\",\"unbound_value\":\"configId / config taken from userContextData[0:32] (prover-chosen); an unset id yields an empty config\",\"explanation\":\"The hub loads the config from the caller-supplied configId without checking that the config exists or that the app expects it. The callback output carries no configId. A user who picks an unset id gets a valid proof accepted with no policy checks, and the app cannot detect it.\",\"confidence\":\"H\",\"related\":[\"contracts/contracts/abstract/SelfVerificationRoot.sol::verifySelfProof\",\"contracts/contracts/IdentityVerificationHubImplV2.sol::_getVerificationConfigById\",\"contracts/contracts/libraries/CustomVerifier.sol::customVerify\"]},{\"cand\":\"P7\",\"pattern\":\"P2\",\"consumer_file\":\"circuits/circuits/disclose/vc_and_disclose.circom\",\"consumer_function\":\"VC_AND_DISCLOSE\",\"effect\":\"OFAC non-membership flags in revealedData_packed delivered to the app hook via verify()\",\"unbound_value\":\"ofac_passportno_smt_root, ofac_namedob_smt_root and ofac_nameyob_smt_root, which are free public inputs (also ofac_namedob/nameyob roots in VC_AND_DISCLOSE_ID, merged from P8)\",\"explanation\":\"The circuit proves non-membership only against whatever SMT root the prover supplies, and the V2 hub never compares those roots to the registry's roots. A sanctioned holder can build an SMT that excludes them and still produce a valid proof with a clean OFAC result. The proof does not fix this, because the meaning of the roots is not committed.\",\"confidence\":\"M\",\"related\":[\"circuits/circuits/disclose/vc_and_disclose_id.circom::VC_AND_DISCLOSE_ID\",\"contracts/contracts/IdentityVerificationHubImplV2.sol::_basicVerification\"]}]}"
+}

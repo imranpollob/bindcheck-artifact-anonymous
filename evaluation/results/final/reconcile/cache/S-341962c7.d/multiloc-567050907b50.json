@@ -1,0 +1,23 @@
+{
+ "step": "multiloc",
+ "findings": [
+  {
+   "warnings": [
+    0
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "canoe/sp1-cc/verifier/src/lib.rs",
+     "function": "validate_cert_receipt"
+    }
+   ]
+  }
+ ],
+ "info": {
+  "seconds": 2.8,
+  "cost_usd": 0.0216669,
+  "is_error": false
+ },
+ "raw": "{\"findings\": [{\"warnings\": [0], \"locations\": [{\"role\": \"consumer\", \"file\": \"canoe/sp1-cc/verifier/src/lib.rs\", \"function\": \"validate_cert_receipt\"}]}]}"
+}

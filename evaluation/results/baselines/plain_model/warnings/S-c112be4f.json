@@ -1,0 +1,56 @@
+[
+  {
+    "pattern": "Proof verification skipped for privileged caller (journal not bound)",
+    "consumer_file": "src/mToken/host/mErc20Host.sol",
+    "consumer_function": "mintExternal / _mintExternal",
+    "effect": "Mints mTokens to the journal's sender and increments accAmountInPerChain. The ZK proof check is skipped entirely when msg.sender holds PROOF_BATCH_FORWARDER.",
+    "unbound_value": "journalData (sender, market, accAmountIn, chainId) and the mintAmount",
+    "explanation": "If msg.sender has the PROOF_BATCH_FORWARDER role, _verifyProof is never called, so the journal and seal are never checked. That caller can supply any journal with an arbitrary accAmountIn and mint unbacked mTokens. _checkSender also lets that role act for any sender. Safety rests entirely on the role holder, such as BatchSubmitter, having verified the journal first. A mis-granted role, or a role holder that forwards an unverified journal, gives unbounded minting.",
+    "confidence": "medium"
+  },
+  {
+    "pattern": "Proof verification skipped for privileged caller (journal not bound)",
+    "consumer_file": "src/mToken/host/mErc20Host.sol",
+    "consumer_function": "repayExternal / _repayExternal",
+    "effect": "Repays borrow on behalf of the journal's sender using protocol funds, and increments accAmountInPerChain.",
+    "unbound_value": "journalData (accAmountIn, sender) and repayAmount",
+    "explanation": "The same PROOF_BATCH_FORWARDER bypass skips the seal check. A forged journal with an inflated accAmountIn lets the repay amount pass the `repayAmount <= accAmountIn - consumed` check. No funds were actually deposited on the extension chain.",
+    "confidence": "medium"
+  },
+  {
+    "pattern": "Proof verification skipped for privileged caller (journal not bound)",
+    "consumer_file": "src/mToken/host/mErc20Host.sol",
+    "consumer_function": "liquidateExternal / _liquidateExternal",
+    "effect": "Repays a borrower's debt and seizes their collateral for the journal's sender, funded by accAmountIn credit rather than real tokens.",
+    "unbound_value": "journalData (accAmountIn, sender); also userToLiquidate, collateral and liquidateAmount, which are caller-supplied and not in the journal",
+    "explanation": "The seal check is skipped for batch forwarders. Even on the verified path, userToLiquidate, collateral and liquidateAmount are free calldata, not committed in the proof. They are bounded only by the proven cumulative accAmountIn. A forged or inflated journal lets an attacker liquidate any account against fabricated credit.",
+    "confidence": "medium"
+  },
+  {
+    "pattern": "Proof verification skipped for privileged caller (journal not bound)",
+    "consumer_file": "src/mToken/extension/mTokenGateway.sol",
+    "consumer_function": "outHere / _outHere",
+    "effect": "Transfers underlying tokens out of the gateway to the journal's sender and increments accAmountOut.",
+    "unbound_value": "journalData (accAmountOut, sender) and the amounts array",
+    "explanation": "If msg.sender has PROOF_BATCH_FORWARDER, no proof is verified. The only bound on the transfer is `_accAmountOut - accAmountOut[_sender] >= amount`, and _accAmountOut comes from the unverified journal. A forged journal drains the gateway's token balance.",
+    "confidence": "medium"
+  },
+  {
+    "pattern": "Consumer-chosen amounts and targets not committed in the proof",
+    "consumer_file": "src/mToken/BatchSubmitter.sol",
+    "consumer_function": "batchProcess",
+    "effect": "Dispatches mintExternal, repayExternal or outHere calls with an empty seal on arbitrary market contracts. The mToken's PROOF_BATCH_FORWARDER bypass accepts these calls without checking a proof.",
+    "unbound_value": "data.mTokens, data.amounts, data.selectors, data.receiver, startIndex and endIndex, none of which are committed in the journal or seal",
+    "explanation": "_verifyProof covers only journalData. The target market addresses, the operation selector (mint, repay or outHere), the amounts and the index range come from caller calldata. The caller needs the PROOF_FORWARDER role, and BatchSubmitter itself must hold PROOF_BATCH_FORWARDER, so the downstream calls skip the proof. A forwarder can therefore apply a proven journal under a different operation or a partial amount. It can also skip entries, or fail and re-order entries via try/catch. The same journal can be redirected from, for example, outHere to a mint or repay. The only limit is the downstream market check and accAmount accounting.",
+    "confidence": "low"
+  },
+  {
+    "pattern": "Amount acted on is caller-supplied, only upper-bounded by proven cumulative",
+    "consumer_file": "src/mToken/host/mErc20Host.sol",
+    "consumer_function": "_mintExternal",
+    "effect": "Mints `mintAmount` mTokens and advances the consumed counter by that amount.",
+    "unbound_value": "mintAmount (and the equivalent repayAmount / liquidateAmount / amounts[])",
+    "explanation": "The journal commits only the cumulative accAmountIn, not the amount to act on. A caller allowed by _checkSender (the sender, an allowed caller, or a forwarder role) picks any amount up to the unconsumed balance. A third party approved through allowedCallers can choose the operation type and the split. A stale journal can be replayed with a different amount, constrained only by the on-chain consumed counter.",
+    "confidence": "low"
+  }
+]

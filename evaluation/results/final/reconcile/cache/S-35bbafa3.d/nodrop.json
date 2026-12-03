@@ -1,0 +1,220 @@
+{
+ "step": "nodrop",
+ "candidates": [
+  {
+   "cand": "L0",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "IdentityVerificationHubImplV2._basicVerification",
+    "effect": "callback",
+    "value": "OFAC SMT roots (passportNo, nameDob, nameYob) that the OFAC result bits were computed against",
+    "source": "pubSignals[16..18]",
+    "verdict": "UNBOUND",
+    "why": "never compared to the registry; V1 does this via checkOfacRoots, V2 never does. The circuit evaluates OFAC non-membership against the prover-chosen public root."
+   }
+  },
+  {
+   "cand": "L1",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "CustomVerifier.verifyIdCard",
+    "effect": "callback",
+    "value": "OFAC policy for ID cards",
+    "source": "config.ofacEnabled",
+    "verdict": "UNBOUND",
+    "why": "for ID cards ofacEnabled[0] is mapped to name+dob and [1] to name+yob, but the passport layout is [docNo, nameDob, nameYob]. ofacEnabled[2] is ignored and a [false,false,true] config skips OFAC entirely."
+   }
+  },
+  {
+   "cand": "L2",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "CustomVerifier.verifyPassport",
+    "effect": "callback to consumer",
+    "value": "forbiddenCountriesListPacked (what 'holder not in forbidden countries' means)",
+    "source": "pubSignals[3..6] compared to config list",
+    "verdict": "UNBOUND",
+    "why": "the packed list is the only thing bound. The private list is not byte-checked, so a prover can alias the packed value while its triples differ from the real country, and the not-in-list check is skipped."
+   }
+  },
+  {
+   "cand": "L3",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E1",
+    "fn": "CustomVerifier.verifyIdCard",
+    "effect": "callback to consumer",
+    "value": "forbiddenCountriesListPacked",
+    "source": "pubSignals[4..7] compared to config list",
+    "verdict": "UNBOUND",
+    "why": "same aliasing in ProveCountryIsNotInList_ID"
+   }
+  },
+  {
+   "cand": "L4",
+   "kind": "ledger-row",
+   "row": {
+    "id": "E6",
+    "fn": "IdentityVerificationHubImplV1._verifyVcAndDiscloseProof",
+    "effect": "returns verification result",
+    "value": "forbidden countries",
+    "source": "proof.forbiddenCountriesListPacked vs pubSignals",
+    "verdict": "UNBOUND",
+    "why": "same packed-list aliasing; this is a view function, so the consumer acts on the result"
+   }
+  },
+  {
+   "cand": "L5",
+   "kind": "ledger-row",
+   "row": {
+    "id": "X3",
+    "fn": "SelfIdentityERC721.customVerificationHook",
+    "effect": "ERC721 mint",
+    "value": "token recipient",
+    "source": "msg.sender (always the hub in the onVerificationSuccess callback)",
+    "verdict": "UNBOUND",
+    "why": "SelfIdentityERC721.sol:164 mints to msg.sender, not to the proof-bound output.userIdentifier. The hub is not in the statement and not the identity owner."
+   }
+  },
+  {
+   "cand": "P6",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "revealedData OFAC bytes [90..92]",
+    "consumer_meaning": "1 = not on the registry's current OFAC lists",
+    "constrained": "partial",
+    "how": "computed by SMTVerify against the public roots ofac_*_smt_root (disclose.circom:77-100). The roots are free public inputs and the V2 hub does not compare them to the registry. Also depth is assigned with `<--` at smt.circom:21, but I found no feasible exploit of that."
+   }
+  },
+  {
+   "cand": "S7",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "forbidden_countries_list_packed[0..3]",
+    "consumer_meaning": "the exact list of countries the holder's issuing state/nationality is NOT in",
+    "constrained": "no",
+    "how": "proveCountryIsNotInList.circom:14-26: forbidden_countries_list is a private witness with no AssertBytes, and the packed output is a linear sum. Out-of-range limbs alias the packed value of the consumer's config list, while IsEqual against dg1[7..9] never fires, so the not-in-list assertion is skipped."
+   }
+  },
+  {
+   "cand": "S8",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "ofac_passportno_smt_root / ofac_namedob_smt_root / ofac_nameyob_smt_root",
+    "consumer_meaning": "the registry's current OFAC roots",
+    "constrained": "no",
+    "how": "free public inputs to SMTVerify; V1 compares them via checkOfacRoots (IdentityVerificationHubImplV1.sol:548-556), V2 never reads indices 16-18 (already warned)"
+   }
+  },
+  {
+   "cand": "S9",
+   "kind": "statement-row",
+   "row": {
+    "id": "S2",
+    "public": "forbidden_countries_list_packed[0..3]",
+    "consumer_meaning": "exact list the holder's issuing state is not in",
+    "constrained": "no",
+    "how": "proveCountryIsNotInList.circom:31-43 (ProveCountryIsNotInList_ID): same missing AssertBytes and aliasing as S1"
+   }
+  },
+  {
+   "cand": "X10",
+   "kind": "excluded-row",
+   "row": {
+    "id": "E1",
+    "fn": "IdentityVerificationHubImplV2.verify",
+    "effect": "callback",
+    "value": "identity-tree root history",
+    "source": "checkIdentityCommitmentRoot accepts any past root",
+    "verdict": "EXCLUDED",
+    "why": "exclusion 3: every past root was produced by an earlier registration of a verified register proof, so every accepted leaf is proven. Revocation is a policy absence, not a binding gap."
+   }
+  }
+ ],
+ "warnings": [
+  {
+   "cand": "P6",
+   "pattern": "P2",
+   "consumer_file": "circuits/circuits/disclose/vc_and_disclose.circom",
+   "consumer_function": "VC_AND_DISCLOSE",
+   "effect": "OFAC non-membership result bits (revealedData bytes 90..92) that the V2 hub passes to the consumer callback as 'not on the registry's current OFAC lists'",
+   "unbound_value": "ofac_passportno_smt_root, ofac_namedob_smt_root, ofac_nameyob_smt_root (free public inputs, pubSignals[16..18])",
+   "explanation": "The circuit evaluates SMTVerify against whatever OFAC roots the prover supplies as public inputs (disclose.circom:77-100) and commits nothing tying them to the registry's roots. The V2 hub never compares them to the registry, unlike V1's checkOfacRoots. A prover can use a self-built SMT that omits their name or passport number and get a valid proof with a 'clean' OFAC result, so the proof does not fix the meaning of the OFAC bits.",
+   "confidence": "H",
+   "related": [
+    "contracts/contracts/IdentityVerificationHubImplV2.sol::_basicVerification",
+    "circuits/circuits/utils/passport/disclose/disclose.circom::DISCLOSE",
+    "contracts/contracts/IdentityVerificationHubImplV1.sol::_verifyVcAndDiscloseProof"
+   ]
+  }
+ ],
+ "decisions": [
+  {
+   "cand": "L0",
+   "drop_ok": true,
+   "reason": "A final warning already reports the unbound OFAC SMT roots (pubSignals[16..18]) at IdentityVerificationHubImplV2.sol::_basicVerification."
+  },
+  {
+   "cand": "L1",
+   "drop_ok": true,
+   "reason": "A final warning already reports the ofacEnabled index mapping at CustomVerifier.sol::verifyIdCard."
+  },
+  {
+   "cand": "L2",
+   "drop_ok": true,
+   "reason": "A final warning already reports the packed forbidden-list aliasing at CustomVerifier.sol::verifyPassport."
+  },
+  {
+   "cand": "L3",
+   "drop_ok": true,
+   "reason": "A final warning already reports the packed forbidden-list aliasing at CustomVerifier.sol::verifyIdCard."
+  },
+  {
+   "cand": "L4",
+   "drop_ok": true,
+   "reason": "A final warning already reports the V1 forbidden-list aliasing at IdentityVerificationHubImplV1.sol::_verifyVcAndDiscloseProof."
+  },
+  {
+   "cand": "L5",
+   "drop_ok": true,
+   "reason": "A final warning already reports the msg.sender mint recipient at SelfIdentityERC721.sol::customVerificationHook."
+  },
+  {
+   "cand": "P6",
+   "drop_ok": false,
+   "reason": "The row's primary location is the circuit (VC_AND_DISCLOSE), where the OFAC roots are free public inputs. The existing final warnings are at the V2 hub (_basicVerification and verify), and a different primary location is not a valid drop. The row names no omission that is excluded. Merged with S8 into one warning."
+  },
+  {
+   "cand": "S7",
+   "drop_ok": true,
+   "reason": "A final warning already reports the unchecked forbidden_countries_list at the same location, proveCountryIsNotInList.circom::ProveCountryIsNotInList."
+  },
+  {
+   "cand": "S8",
+   "drop_ok": false,
+   "reason": "The roots are free public inputs at the circuit level. The existing warnings are at the V2 hub, a different primary location. 'Already warned' does not cover the circuit location. Merged with P6 into one warning."
+  },
+  {
+   "cand": "S9",
+   "drop_ok": true,
+   "reason": "A final warning already reports the same missing byte check at proveCountryIsNotInList.circom::ProveCountryIsNotInList_ID."
+  },
+  {
+   "cand": "X10",
+   "drop_ok": true,
+   "reason": "EXCLUSIONS item 3 applies: 're-using an older state that the contract itself stored as the output of an earlier verified proof. Every field of the chosen record is proven.' Past roots come from verified register proofs. No head pointer or timer is overwritten, and revocation is a policy absence."
+  }
+ ],
+ "info": {
+  "seconds": 24.3,
+  "cost_usd": 0.0928109,
+  "is_error": false
+ },
+ "raw": "{\"decisions\":[{\"cand\":\"L0\",\"drop_ok\":true,\"reason\":\"A final warning already reports the unbound OFAC SMT roots (pubSignals[16..18]) at IdentityVerificationHubImplV2.sol::_basicVerification.\"},{\"cand\":\"L1\",\"drop_ok\":true,\"reason\":\"A final warning already reports the ofacEnabled index mapping at CustomVerifier.sol::verifyIdCard.\"},{\"cand\":\"L2\",\"drop_ok\":true,\"reason\":\"A final warning already reports the packed forbidden-list aliasing at CustomVerifier.sol::verifyPassport.\"},{\"cand\":\"L3\",\"drop_ok\":true,\"reason\":\"A final warning already reports the packed forbidden-list aliasing at CustomVerifier.sol::verifyIdCard.\"},{\"cand\":\"L4\",\"drop_ok\":true,\"reason\":\"A final warning already reports the V1 forbidden-list aliasing at IdentityVerificationHubImplV1.sol::_verifyVcAndDiscloseProof.\"},{\"cand\":\"L5\",\"drop_ok\":true,\"reason\":\"A final warning already reports the msg.sender mint recipient at SelfIdentityERC721.sol::customVerificationHook.\"},{\"cand\":\"P6\",\"drop_ok\":false,\"reason\":\"The row's primary location is the circuit (VC_AND_DISCLOSE), where the OFAC roots are free public inputs. The existing final warnings are at the V2 hub (_basicVerification and verify), and a different primary location is not a valid drop. The row names no omission that is excluded. Merged with S8 into one warning.\"},{\"cand\":\"S7\",\"drop_ok\":true,\"reason\":\"A final warning already reports the unchecked forbidden_countries_list at the same location, proveCountryIsNotInList.circom::ProveCountryIsNotInList.\"},{\"cand\":\"S8\",\"drop_ok\":false,\"reason\":\"The roots are free public inputs at the circuit level. The existing warnings are at the V2 hub, a different primary location. 'Already warned' does not cover the circuit location. Merged with P6 into one warning.\"},{\"cand\":\"S9\",\"drop_ok\":true,\"reason\":\"A final warning already reports the same missing byte check at proveCountryIsNotInList.circom::ProveCountryIsNotInList_ID.\"},{\"cand\":\"X10\",\"drop_ok\":true,\"reason\":\"EXCLUSIONS item 3 applies: 're-using an older state that the contract itself stored as the output of an earlier verified proof. Every field of the chosen record is proven.' Past roots come from verified register proofs. No head pointer or timer is overwritten, and revocation is a policy absence.\"}],\"warnings\":[{\"cand\":\"P6\",\"pattern\":\"P2\",\"consumer_file\":\"circuits/circuits/disclose/vc_and_disclose.circom\",\"consumer_function\":\"VC_AND_DISCLOSE\",\"effect\":\"OFAC non-membership result bits (revealedData bytes 90..92) that the V2 hub passes to the consumer callback as 'not on the registry's current OFAC lists'\",\"unbound_value\":\"ofac_passportno_smt_root, ofac_namedob_smt_root, ofac_nameyob_smt_root (free public inputs, pubSignals[16..18])\",\"explanation\":\"The circuit evaluates SMTVerify against whatever OFAC roots the prover supplies as public inputs (disclose.circom:77-100) and commits nothing tying them to the registry's roots. The V2 hub never compares them to the registry, unlike V1's checkOfacRoots. A prover can use a self-built SMT that omits their name or passport number and get a valid proof with a 'clean' OFAC result, so the proof does not fix the meaning of the OFAC bits.\",\"confidence\":\"H\",\"related\":[\"contracts/contracts/IdentityVerificationHubImplV2.sol::_basicVerification\",\"circuits/circuits/utils/passport/disclose/disclose.circom::DISCLOSE\",\"contracts/contracts/IdentityVerificationHubImplV1.sol::_verifyVcAndDiscloseProof\"]}]}"
+}

@@ -1,0 +1,185 @@
+{
+ "description": "Mechanism-judge verdicts per scored unit for the plain-model baseline: indices into warnings/<snapshot>.json that the judge accepted (same judge prompts as the final run, evaluation/scoring/prompts/).",
+ "units": [
+  {
+   "unit": "L005:hn",
+   "snapshot": "S-3f97bfe8",
+   "n_warnings": 4,
+   "judge_yes": []
+  },
+  {
+   "unit": "L013:pos",
+   "snapshot": "S-3ffea78f",
+   "n_warnings": 2,
+   "judge_yes": []
+  },
+  {
+   "unit": "L024:pos",
+   "snapshot": "S-b49b5d81",
+   "n_warnings": 1,
+   "judge_yes": []
+  },
+  {
+   "unit": "L024:fix",
+   "snapshot": "S-35bbafa3",
+   "n_warnings": 3,
+   "judge_yes": []
+  },
+  {
+   "unit": "L027:pos",
+   "snapshot": "S-9f4417ae",
+   "n_warnings": 1,
+   "judge_yes": []
+  },
+  {
+   "unit": "L028:hn",
+   "snapshot": "S-31cc27c0",
+   "n_warnings": 2,
+   "judge_yes": [
+    0
+   ]
+  },
+  {
+   "unit": "L035:pos",
+   "snapshot": "S-9998d5b5",
+   "n_warnings": 1,
+   "judge_yes": []
+  },
+  {
+   "unit": "L035:fix",
+   "snapshot": "S-cbac6372",
+   "n_warnings": 0,
+   "judge_yes": []
+  },
+  {
+   "unit": "L039:pos",
+   "snapshot": "S-3ffea78f",
+   "n_warnings": 2,
+   "judge_yes": [
+    0
+   ]
+  },
+  {
+   "unit": "L040:pos",
+   "snapshot": "S-3ffea78f",
+   "n_warnings": 2,
+   "judge_yes": []
+  },
+  {
+   "unit": "L047:hn",
+   "snapshot": "S-b49b5d81",
+   "n_warnings": 1,
+   "judge_yes": []
+  },
+  {
+   "unit": "L048:pos",
+   "snapshot": "S-ea63c2b7",
+   "n_warnings": 1,
+   "judge_yes": []
+  },
+  {
+   "unit": "L074:pos",
+   "snapshot": "S-871b9a74",
+   "n_warnings": 1,
+   "judge_yes": [
+    0
+   ]
+  },
+  {
+   "unit": "L085:pos",
+   "snapshot": "S-66d3e124",
+   "n_warnings": 2,
+   "judge_yes": []
+  },
+  {
+   "unit": "L100:pos",
+   "snapshot": "S-66d3e124",
+   "n_warnings": 2,
+   "judge_yes": []
+  },
+  {
+   "unit": "L100:fix",
+   "snapshot": "S-0c4ba899",
+   "n_warnings": 2,
+   "judge_yes": []
+  },
+  {
+   "unit": "L114:pos",
+   "snapshot": "S-a752e72e",
+   "n_warnings": 1,
+   "judge_yes": [
+    0
+   ]
+  },
+  {
+   "unit": "L114:fix",
+   "snapshot": "S-2ef41e73",
+   "n_warnings": 3,
+   "judge_yes": []
+  },
+  {
+   "unit": "L123:pos",
+   "snapshot": "S-3ffea78f",
+   "n_warnings": 2,
+   "judge_yes": [
+    1
+   ]
+  },
+  {
+   "unit": "L173:pos",
+   "snapshot": "S-3ffea78f",
+   "n_warnings": 2,
+   "judge_yes": [
+    1
+   ]
+  },
+  {
+   "unit": "L131:pos",
+   "snapshot": "S-04ecc77c",
+   "n_warnings": 2,
+   "judge_yes": []
+  },
+  {
+   "unit": "L131:fix",
+   "snapshot": "S-341962c7",
+   "n_warnings": 0,
+   "judge_yes": []
+  },
+  {
+   "unit": "L184:pos",
+   "snapshot": "S-b81ff22e",
+   "n_warnings": 1,
+   "judge_yes": []
+  },
+  {
+   "unit": "L184:fix",
+   "snapshot": "S-bdc35f14",
+   "n_warnings": 1,
+   "judge_yes": []
+  },
+  {
+   "unit": "L186:pos",
+   "snapshot": "S-be56c157",
+   "n_warnings": 2,
+   "judge_yes": []
+  },
+  {
+   "unit": "L186:fix",
+   "snapshot": "S-94e9d8a8",
+   "n_warnings": 2,
+   "judge_yes": []
+  },
+  {
+   "unit": "L195:pos",
+   "snapshot": "S-c112be4f",
+   "n_warnings": 6,
+   "judge_yes": []
+  },
+  {
+   "unit": "L195:fix",
+   "snapshot": "S-2da00368",
+   "n_warnings": 4,
+   "judge_yes": []
+  }
+ ]
+}

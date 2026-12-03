@@ -1,0 +1,15 @@
+[profile.default]
+src = "src"
+test = "test"
+out = "out"
+cache_path = "cache"
+libs = ["lib", "../common"]
+solc_version = "0.8.24"
+via_ir = true
+optimizer = true
+remappings = ["forge-std/=lib/forge-std/src/", "common/=../common/"]
+[invariant]
+runs = 20000
+depth = 32
+shrink_run_limit = 30
+fail_on_revert = false

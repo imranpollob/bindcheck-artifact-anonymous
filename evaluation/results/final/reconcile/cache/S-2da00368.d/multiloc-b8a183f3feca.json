@@ -1,0 +1,72 @@
+{
+ "step": "multiloc",
+ "findings": [
+  {
+   "warnings": [
+    0,
+    1,
+    2,
+    3,
+    6
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "src/mToken/host/mErc20Host.sol",
+     "function": "_mintExternal"
+    },
+    {
+     "role": "check-site",
+     "file": "src/mToken/host/mErc20Host.sol",
+     "function": "_verifyProof"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    4,
+    5
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "src/mToken/extension/mTokenGateway.sol",
+     "function": "_outHere"
+    },
+    {
+     "role": "check-site",
+     "file": "src/mToken/extension/mTokenGateway.sol",
+     "function": "_verifyProof"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    7
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "src/mToken/host/mErc20Host.sol",
+     "function": "_mintExternal"
+    },
+    {
+     "role": "helper",
+     "file": "src/libraries/mTokenProofDecoderLib.sol",
+     "function": "decodeJournal"
+    },
+    {
+     "role": "check-site",
+     "file": "src/mToken/host/mErc20Host.sol",
+     "function": "_verifyProof"
+    }
+   ]
+  }
+ ],
+ "info": {
+  "seconds": 13.2,
+  "cost_usd": 0.0478889,
+  "is_error": false
+ },
+ "raw": "{\"findings\":[{\"warnings\":[0,1,2,3,6],\"locations\":[{\"role\":\"consumer\",\"file\":\"src/mToken/host/mErc20Host.sol\",\"function\":\"_mintExternal\"},{\"role\":\"check-site\",\"file\":\"src/mToken/host/mErc20Host.sol\",\"function\":\"_verifyProof\"}]},{\"warnings\":[4,5],\"locations\":[{\"role\":\"consumer\",\"file\":\"src/mToken/extension/mTokenGateway.sol\",\"function\":\"_outHere\"},{\"role\":\"check-site\",\"file\":\"src/mToken/extension/mTokenGateway.sol\",\"function\":\"_verifyProof\"}]},{\"warnings\":[7],\"locations\":[{\"role\":\"consumer\",\"file\":\"src/mToken/host/mErc20Host.sol\",\"function\":\"_mintExternal\"},{\"role\":\"helper\",\"file\":\"src/libraries/mTokenProofDecoderLib.sol\",\"function\":\"decodeJournal\"},{\"role\":\"check-site\",\"file\":\"src/mToken/host/mErc20Host.sol\",\"function\":\"_verifyProof\"}]}]}"
+}

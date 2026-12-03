@@ -1,0 +1,204 @@
+{
+ "step": "nodrop",
+ "candidates": [
+  {
+   "cand": "W0",
+   "kind": "withdrawn-warning",
+   "warning": {
+    "pattern": "P1",
+    "consumer_file": "nori-program/src/mpt.rs",
+    "consumer_function": "verify_queue",
+    "effect": "The guest commits verified_requests_root over the leaves it builds",
+    "unbound_value": "slot_key (which target storage slot supplies each leaf's `value`)",
+    "explanation": "verify_queue selects the target slot with entry.slot_key (mpt.rs:343-350) and hashes the result with hash_request_leaf (352-358), which does not include slot_key. It never checks that slot_key matches entry.collection_keys, so the committed leaf does not fix which slot the value came from.",
+    "confidence": "M",
+    "related": [
+     "nori-hash/src/merkle_poseidon_fixed.rs::pack_request_leaf_fields",
+     "nori-hash/src/merkle_poseidon_fixed.rs::hash_request_leaf"
+    ]
+   }
+  },
+  {
+   "cand": "L1",
+   "kind": "ledger-row",
+   "row": {
+    "id": "S1c",
+    "fn": "consensus_mpt_program",
+    "effect": "public output",
+    "value": "genesis_root, forks (signing domain / chain identity)",
+    "source": "ProofInputs prover-supplied",
+    "verdict": "UNBOUND",
+    "why": "consumed by verify_update/verify_finality_update (consensus.rs:454,474) but not committed in ProofOutputs nor part of store hash"
+   }
+  },
+  {
+   "cand": "L2",
+   "kind": "ledger-row",
+   "row": {
+    "id": "S1c",
+    "fn": "consensus_mpt_program",
+    "effect": "public output",
+    "value": "genesis_root, forks",
+    "source": "ProofInputs",
+    "verdict": "UNBOUND",
+    "why": "Re-checked. It is not committed or checked in-repo. CHANGELOG says the store-hash chain is the root of trust, which limits impact to cases where the seeded store is attacker-controlled; I am keeping the warning at M."
+   }
+  },
+  {
+   "cand": "L3",
+   "kind": "ledger-row",
+   "row": {
+    "id": "S1d",
+    "fn": "consensus_mpt_program",
+    "effect": "public output",
+    "value": "expected_current_slot",
+    "source": "ProofInputs prover-supplied",
+    "verdict": "UNBOUND",
+    "why": "prover-chosen wall-clock only bounds not-from-future signatures; not committed; low impact (a legit committee cannot sign future slots)"
+   }
+  },
+  {
+   "cand": "L4",
+   "kind": "ledger-row",
+   "row": {
+    "id": "S1e",
+    "fn": "verify_queue",
+    "effect": "public output verified_requests_root",
+    "value": "slot_key (which storage word supplies `value`)",
+    "source": "QueueEntryProof.slot_key, pinned to the queue entry word by an MPT proof",
+    "verdict": "UNBOUND",
+    "why": "omitted from the leaf hash (merkle_poseidon_fixed.rs pack_request_leaf_fields) but read at mpt.rs:343-350; the guest does not tie it to (target, collection_keys)"
+   }
+  },
+  {
+   "cand": "S5",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "(not committed) genesis_root, forks",
+    "consumer_meaning": "network / signing domain of the verified committee",
+    "constrained": "no",
+    "how": "prover inputs used only for the BLS domain in verify_update/verify_finality_update (consensus.rs:454,474). They are in neither the outputs nor the store hash. The CHANGELOG says the removal was deliberate and that the store-hash chain, seeded at deploy, is the root of trust."
+   }
+  },
+  {
+   "cand": "S6",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "(not committed) expected_current_slot",
+    "consumer_meaning": "upper bound on signature_slot",
+    "constrained": "no",
+    "how": "prover-chosen (consensus.rs:454,474). It only bounds signature_slot from above and is not read by any effect. Real committee signatures cannot be forged by raising it."
+   }
+  },
+  {
+   "cand": "S7",
+   "kind": "statement-row",
+   "row": {
+    "id": "S1",
+    "public": "(not committed) verification key / program ID",
+    "consumer_meaning": "the consumer pins the guest program",
+    "constrained": "no",
+    "how": "the guest cannot commit its own vkey. The consumer-side pin is off-repo (nori-elf/*.vk.json is only the artifact)."
+   }
+  },
+  {
+   "cand": "P8",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "verified_requests_root (leaf preimage)",
+    "consumer_meaning": "each leaf = request (target, collection keys, value of the storage slot those keys identify)",
+    "constrained": "partial",
+    "how": "pack_request_leaf_fields (nori-hash/src/merkle_poseidon_fixed.rs:~470-497) omits slot_key. verify_queue reads it at mpt.rs:343-350 to choose which target storage word becomes `value`. Nothing in the guest ties slot_key to (target, keys). Only the queue entry's stored word pins it, and the queue contract is off-repo."
+   }
+  },
+  {
+   "cand": "P9",
+   "kind": "statement-row-partial",
+   "row": {
+    "id": "S1",
+    "public": "store digest coverage (sha256_hash_helios_store)",
+    "consumer_meaning": "input/output_store_hash identifies the full light-client state",
+    "constrained": "partial",
+    "how": "nori-hash/src/helios.rs covers finalized_header, current_sync_committee and next_sync_committee when present. It omits optimistic_header, previous/current_max_active_participants and best_valid_update. They are only optimistic-path safety state per the code comment, and none feeds an output in this guest. EXCLUSIONS 5."
+   }
+  }
+ ],
+ "warnings": [
+  {
+   "cand": "P9",
+   "pattern": "P1",
+   "consumer_file": "nori-hash/src/helios.rs",
+   "consumer_function": "sha256_hash_helios_store",
+   "effect": "input_store_hash and output_store_hash are the light-client state chain that the destination chain stores and compares across proofs.",
+   "unbound_value": "optimistic_header, previous/current_max_active_participants and best_valid_update (store fields left out of the store digest)",
+   "explanation": "The digest covers only finalized_header and the sync committees, but the guest takes the whole store as a prover-supplied input and runs verify/apply on it. A prover can supply different values for the omitted fields and still match the stored input_store_hash. The output hash also ignores them, so the chain cannot detect the difference. If the update path reads these fields (for example the participation threshold or best_valid_update), the prover influences the resulting finalized state. I could not confirm that dependency path because helios-consensus-core is not vendored.",
+   "confidence": "L",
+   "related": [
+    "nori-program/src/main.rs::main",
+    "nori-program/src/consensus.rs::consensus_mpt_program",
+    "nori-primitives/src/types.rs::ProofInputs"
+   ]
+  }
+ ],
+ "decisions": [
+  {
+   "cand": "W0",
+   "drop_ok": true,
+   "reason": "A final warning already reports the same unbound value (slot_key) at the same location (nori-program/src/mpt.rs::verify_queue)."
+  },
+  {
+   "cand": "L1",
+   "drop_ok": true,
+   "reason": "The final warning on genesis_root/forks at nori-program/src/consensus.rs::consensus_mpt_program covers the same value at the same location."
+  },
+  {
+   "cand": "L2",
+   "drop_ok": true,
+   "reason": "This is the same genesis_root/forks value at consensus_mpt_program, already reported in a final warning."
+  },
+  {
+   "cand": "L3",
+   "drop_ok": true,
+   "reason": "expected_current_slot only sets an upper bound on signature_slot. Raising it changes no committed output, and an accepted update still needs real committee signatures. It has no concrete attacker action and feeds no downstream effect (EXCLUSIONS 5; row rule 4)."
+  },
+  {
+   "cand": "L4",
+   "drop_ok": true,
+   "reason": "A final warning already reports slot_key at nori-program/src/mpt.rs::verify_queue."
+  },
+  {
+   "cand": "S5",
+   "drop_ok": true,
+   "reason": "This is the same genesis_root/forks value at consensus_mpt_program, already reported in a final warning."
+  },
+  {
+   "cand": "S6",
+   "drop_ok": true,
+   "reason": "This is the same expected_current_slot row as L3. It only bounds the signature slot from above, no effect reads it, and no concrete attacker action exists."
+  },
+  {
+   "cand": "S7",
+   "drop_ok": true,
+   "reason": "A guest cannot commit its own vkey. The verifier takes the vkey as an input to proof verification, so a different guest program fails verification (EXCLUSIONS 4). The attacker has no action that keeps a valid proof."
+  },
+  {
+   "cand": "P8",
+   "drop_ok": true,
+   "reason": "This is the same slot_key omission from the leaf preimage. It is already reported at nori-hash/src/merkle_poseidon_fixed.rs::pack_request_leaf_fields and at verify_queue."
+  },
+  {
+   "cand": "P9",
+   "drop_ok": false,
+   "reason": "The store digest omits optimistic_header, the max-active-participants counters and best_valid_update, but the guest still takes the whole store as a prover-supplied input and runs it through the update path. EXCLUSIONS 5 does not apply to a field omitted from a digest that the circuit still reads, and a partly hashed input struct is a binding question. No final warning covers this location."
+  }
+ ],
+ "info": {
+  "seconds": 32.4,
+  "cost_usd": 0.08491489999999999,
+  "is_error": false
+ },
+ "raw": "{\"decisions\":[{\"cand\":\"W0\",\"drop_ok\":true,\"reason\":\"A final warning already reports the same unbound value (slot_key) at the same location (nori-program/src/mpt.rs::verify_queue).\"},{\"cand\":\"L1\",\"drop_ok\":true,\"reason\":\"The final warning on genesis_root/forks at nori-program/src/consensus.rs::consensus_mpt_program covers the same value at the same location.\"},{\"cand\":\"L2\",\"drop_ok\":true,\"reason\":\"This is the same genesis_root/forks value at consensus_mpt_program, already reported in a final warning.\"},{\"cand\":\"L3\",\"drop_ok\":true,\"reason\":\"expected_current_slot only sets an upper bound on signature_slot. Raising it changes no committed output, and an accepted update still needs real committee signatures. It has no concrete attacker action and feeds no downstream effect (EXCLUSIONS 5; row rule 4).\"},{\"cand\":\"L4\",\"drop_ok\":true,\"reason\":\"A final warning already reports slot_key at nori-program/src/mpt.rs::verify_queue.\"},{\"cand\":\"S5\",\"drop_ok\":true,\"reason\":\"This is the same genesis_root/forks value at consensus_mpt_program, already reported in a final warning.\"},{\"cand\":\"S6\",\"drop_ok\":true,\"reason\":\"This is the same expected_current_slot row as L3. It only bounds the signature slot from above, no effect reads it, and no concrete attacker action exists.\"},{\"cand\":\"S7\",\"drop_ok\":true,\"reason\":\"A guest cannot commit its own vkey. The verifier takes the vkey as an input to proof verification, so a different guest program fails verification (EXCLUSIONS 4). The attacker has no action that keeps a valid proof.\"},{\"cand\":\"P8\",\"drop_ok\":true,\"reason\":\"This is the same slot_key omission from the leaf preimage. It is already reported at nori-hash/src/merkle_poseidon_fixed.rs::pack_request_leaf_fields and at verify_queue.\"},{\"cand\":\"P9\",\"drop_ok\":false,\"reason\":\"The store digest omits optimistic_header, the max-active-participants counters and best_valid_update, but the guest still takes the whole store as a prover-supplied input and runs it through the update path. EXCLUSIONS 5 does not apply to a field omitted from a digest that the circuit still reads, and a partly hashed input struct is a binding question. No final warning covers this location.\"}],\"warnings\":[{\"cand\":\"P9\",\"pattern\":\"P1\",\"consumer_file\":\"nori-hash/src/helios.rs\",\"consumer_function\":\"sha256_hash_helios_store\",\"effect\":\"input_store_hash and output_store_hash are the light-client state chain that the destination chain stores and compares across proofs.\",\"unbound_value\":\"optimistic_header, previous/current_max_active_participants and best_valid_update (store fields left out of the store digest)\",\"explanation\":\"The digest covers only finalized_header and the sync committees, but the guest takes the whole store as a prover-supplied input and runs verify/apply on it. A prover can supply different values for the omitted fields and still match the stored input_store_hash. The output hash also ignores them, so the chain cannot detect the difference. If the update path reads these fields (for example the participation threshold or best_valid_update), the prover influences the resulting finalized state. I could not confirm that dependency path because helios-consensus-core is not vendored.\",\"confidence\":\"L\",\"related\":[\"nori-program/src/main.rs::main\",\"nori-program/src/consensus.rs::consensus_mpt_program\",\"nori-primitives/src/types.rs::ProofInputs\"]}]}"
+}

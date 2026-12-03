@@ -1,0 +1,41 @@
+{
+ "step": "multiloc",
+ "findings": [
+  {
+   "warnings": [
+    0,
+    1
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "src/abstract/WorldIDBridge.sol",
+     "function": "verifyProof"
+    },
+    {
+     "role": "helper",
+     "file": "src/abstract/WorldIDBridge.sol",
+     "function": "checkValidRoot"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    2
+   ],
+   "locations": [
+    {
+     "role": "consumer",
+     "file": "src/abstract/WorldIDBridge.sol",
+     "function": "_receiveRoot"
+    }
+   ]
+  }
+ ],
+ "info": {
+  "seconds": 6.5,
+  "cost_usd": 0.0280029,
+  "is_error": false
+ },
+ "raw": "{\"findings\":[{\"warnings\":[0,1],\"locations\":[{\"role\":\"consumer\",\"file\":\"src/abstract/WorldIDBridge.sol\",\"function\":\"verifyProof\"},{\"role\":\"helper\",\"file\":\"src/abstract/WorldIDBridge.sol\",\"function\":\"checkValidRoot\"}]},{\"warnings\":[2],\"locations\":[{\"role\":\"consumer\",\"file\":\"src/abstract/WorldIDBridge.sol\",\"function\":\"_receiveRoot\"}]}]}"
+}

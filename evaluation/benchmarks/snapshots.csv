@@ -1,0 +1,23 @@
+snapshot,hash,repo,commit,units
+S-3f97bfe8,3f97bfe8b8edf743,Consensys/linea-monorepo,8ccf24731c3cd288c27696771c45e4c1a01fa8cc,L005:hn
+S-3ffea78f,3ffea78f4739d61e,zkonduit/ezkl,bdcba5ca61ada24f17dd754e6e3c71d0a1ef72d9,L013:pos L039:pos L040:pos L123:pos L173:pos
+S-b49b5d81,b49b5d818ef40ce8,selfxyz/self,4f18c75041bb47c1862169eef82c22067642a83a,L024:pos L047:hn
+S-35bbafa3,35bbafa3f85ab7c4,selfxyz/self,fab8b3b6d2450952ba5813881de15c3b3f4c1415,L024:fix
+S-9f4417ae,9f4417aeaf160049,scroll-tech/zkevm-circuits,094450f9b89cd1d9499987dbbe39ff11a94c585f,L027:pos
+S-31cc27c0,31cc27c048d526c6,symbioticfi/middleware-sdk,57f80a92a614f4df812cd0495e3b214bc5d954ec,L028:hn
+S-9998d5b5,9998d5b5f011f11c,Cardinal-Cryptography/zkOS-monorepo,22e2f52f93b45a9aaac09caeb9d1ca0544279ad5,L035:pos
+S-cbac6372,cbac6372b9b7b12a,Cardinal-Cryptography/zkOS-monorepo,719c30eae67c7e17aac3eb90c7e703abf208ba79,L035:fix
+S-ea63c2b7,ea63c2b728474ce5,privacy-scaling-explorations/maci,2db5f625b67a6b810bd851950d7a42c26189088b,L048:pos
+S-871b9a74,871b9a740cac993c,scroll-tech/scroll,3bc8a3f,L074:pos
+S-66d3e124,66d3e1245dba4a3a,scroll-tech/zkevm-circuits,e40ab9e8e78fd362c50fcd0277db79a1c9a98e60,L085:pos L100:pos
+S-0c4ba899,0c4ba89942fd3e1e,scroll-tech/zkevm-circuits,47acbf56a70177240805f28e011fbe9941469c0a,L100:fix
+S-a752e72e,a752e72e0d5c986a,worldcoin/world-id-state-bridge,6d01d2178d935c9aa669cf239888f8b1603ee63b,L114:pos
+S-2ef41e73,2ef41e735c8b1184,worldcoin/world-id-state-bridge,5a340f62b48271810639d72de9ba0929696b6563,L114:fix
+S-04ecc77c,04ecc77caf5eb932,Layr-Labs/hokulea,3e61825dca1be16e23078858e098a438ba744f85,L131:pos
+S-341962c7,341962c778316e47,Layr-Labs/hokulea,71f2751405697c05ecb8d494a5f66c721cd2f056,L131:fix
+S-b81ff22e,b81ff22e2c769ed2,succinctlabs/telepathy-contracts,1c747c5c7d853a9b2761062c759a5c41feebaaf4,L184:pos
+S-bdc35f14,bdc35f147557f5d7,succinctlabs/telepathy-contracts,485c2474cf18fb7375a48e999012616f1802ad57,L184:fix
+S-be56c157,be56c1571df4d099,Nori-zk/nori-bridge-head,30db225a880ff4dc5c336ec3f4de2d20e2f21d52,L186:pos
+S-94e9d8a8,94e9d8a8ed8f4eda,Nori-zk/nori-bridge-head,573dfa9fba25b8b364dd32ae010406a010dccd52,L186:fix
+S-c112be4f,c112be4f92df8be6,malda-protocol/malda-lending,fde7102d2ae35e5931b8f10ef9b4df02a8b1e6d3,L195:pos
+S-2da00368,2da00368c05d18ba,malda-protocol/malda-lending,cb7466cb600787b4b97e24a712096170afd97f30,L195:fix

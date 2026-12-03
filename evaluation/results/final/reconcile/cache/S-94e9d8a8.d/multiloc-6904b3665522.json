@@ -1,0 +1,70 @@
+{
+ "step": "multiloc",
+ "findings": [
+  {
+   "warnings": [
+    0
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "nori-program/src/consensus.rs",
+     "function": "consensus_mpt_program"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    1
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "nori-program/src/consensus.rs",
+     "function": "consensus_mpt_program"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    2,
+    3
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "nori-program/src/mpt.rs",
+     "function": "verify_queue"
+    },
+    {
+     "role": "helper",
+     "file": "nori-hash/src/merkle_poseidon_fixed.rs",
+     "function": "pack_request_leaf_fields"
+    }
+   ]
+  },
+  {
+   "warnings": [
+    4
+   ],
+   "locations": [
+    {
+     "role": "proof-side",
+     "file": "nori-program/src/consensus.rs",
+     "function": "consensus_mpt_program"
+    },
+    {
+     "role": "helper",
+     "file": "nori-hash/src/helios.rs",
+     "function": "sha256_hash_helios_store"
+    }
+   ]
+  }
+ ],
+ "info": {
+  "seconds": 10.2,
+  "cost_usd": 0.037312899999999996,
+  "is_error": false
+ },
+ "raw": "{\"findings\":[{\"warnings\":[0],\"locations\":[{\"role\":\"proof-side\",\"file\":\"nori-program/src/consensus.rs\",\"function\":\"consensus_mpt_program\"}]},{\"warnings\":[1],\"locations\":[{\"role\":\"proof-side\",\"file\":\"nori-program/src/consensus.rs\",\"function\":\"consensus_mpt_program\"}]},{\"warnings\":[2,3],\"locations\":[{\"role\":\"proof-side\",\"file\":\"nori-program/src/mpt.rs\",\"function\":\"verify_queue\"},{\"role\":\"helper\",\"file\":\"nori-hash/src/merkle_poseidon_fixed.rs\",\"function\":\"pack_request_leaf_fields\"}]},{\"warnings\":[4],\"locations\":[{\"role\":\"proof-side\",\"file\":\"nori-program/src/consensus.rs\",\"function\":\"consensus_mpt_program\"},{\"role\":\"helper\",\"file\":\"nori-hash/src/helios.rs\",\"function\":\"sha256_hash_helios_store\"}]}]}"
+}

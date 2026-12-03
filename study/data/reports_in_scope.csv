@@ -1,0 +1,346 @@
+report_url,source,report_date,findings_public
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Axiom%20November%20-%20Zellic%20Audit%20Report.pdf,Zellic,2023-11-10,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Axiom%20October%20-%20Zellic%20Audit%20Report.pdf,Zellic,2023-10-12,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Blobstream%20X%20-%20Zellic%20Audit%20Report.pdf,Zellic,2024-03-04,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Brevis%20-%20Zellic%20Audit%20Report.pdf,Zellic,2024-11-13,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Cloak%20V1%20-%20Zellic%20Audit%20Report.pdf,Zellic,2025-10-27,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Hypercube%20Protocol%20-%20Zellic%20Audit%20Report.pdf,Zellic,2025-12-23,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/IBC%20Eureka%20-%20Zellic%20Audit%20Report.pdf,Zellic,2025-03-25,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Lighter%20EVM%20Migration%20-%20Zellic%20Audit%20Report.pdf,Zellic,2026-06-11,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Nebra%20Gnark%20Support%20in%20UPA%20circuits%20-%20Zellic%20Audit%20Report.pdf,Zellic,2024-06-07,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Nebra%20UPA%20Circuits%20CircuitId%20Hash%20Function%20Change%20-%20Zellic%20Audit%20Report.pdf,Zellic,2024-08-28,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Nebra%20Universal%20Proof%20Aggregator%20-%20Zellic%20Audit%20Report.pdf,Zellic,2024-05-20,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Nocturne%20-%20Zellic%20Audit%20Report.pdf,Zellic,2023-10-20,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Nori%20Bridge%20-%20Zellic%20Audit%20Report.pdf,Zellic,2026-07-24,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/OP%20Succinct%20-%20Zellic%20Audit%20Report.pdf,Zellic,2025-07-30,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Polyhedra%20DVN%20-%20Zellic%20Audit%20Report.pdf,Zellic,2024-02-05,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Polyhedra%20zk%20light%20client%20on%20LayerZero%20-%20Zellic%20Audit%20Report.pdf,Zellic,2023-06-26,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/SP1%20Helios%20-%20Zellic%20Audit%20Report.pdf,Zellic,2025-08-07,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Scroll%20-%2005.26.23%20Zellic%20Audit%20Report.pdf,Zellic,2023-05-26,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Scroll%20-%2009.27.23%20Zellic%20Audit%20Report.pdf,Zellic,2023-09-07,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Scroll%20zkEVM%20-%20Part%201%20-%20Audit%20Report.pdf,Zellic,2023-05-16,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Scroll%20zkEVM%20-%20Part%202%20-%20Audit%20Report.pdf,Zellic,UNKNOWN,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Scroll%20zkEVM%20-%20Zellic%20Audit%20Report.pdf,Zellic,2024-06-05,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Singularity%20-%20Zellic%20Audit%20Report.pdf,Zellic,2024-04-12,Y
+https://github.com/Zellic/publications/blob/bc479398ccf468ba5aff7aa3f47cd5dff7f33764/Succinct%20Telepathy%20-%20Zellic%20Audit%20Report.pdf,Zellic,2023-03-10,Y
+https://github.com/trailofbits/publications/blob/e08944909b8fcb747aef40ee294d92b2a9663685/reviews/2023-02-succinct-securityreview.pdf,Trail of Bits,2023-02,Y
+https://github.com/trailofbits/publications/blob/e08944909b8fcb747aef40ee294d92b2a9663685/reviews/2023-04-scroll-zkEVM-wave1-securityreview.pdf,Trail of Bits,2023-04,Y
+https://github.com/trailofbits/publications/blob/e08944909b8fcb747aef40ee294d92b2a9663685/reviews/2023-08-scroll-zkEVM-wave2-securityreview.pdf,Trail of Bits,2023-08,Y
+https://github.com/trailofbits/publications/blob/e08944909b8fcb747aef40ee294d92b2a9663685/reviews/2023-09-scroll-zkEVM-wave3-securityreview.pdf,Trail of Bits,2023-09,Y
+https://github.com/trailofbits/publications/blob/e08944909b8fcb747aef40ee294d92b2a9663685/reviews/2023-10-axiom-halo2libraryupgrades-securityreview.pdf,Trail of Bits,2023-10,Y
+https://github.com/trailofbits/publications/blob/e08944909b8fcb747aef40ee294d92b2a9663685/reviews/2024-04-scroll-4844-blob-securityreview.pdf,Trail of Bits,2024-04,Y
+https://github.com/trailofbits/publications/blob/e08944909b8fcb747aef40ee294d92b2a9663685/reviews/2024-05-polygonlabs-iden3circuits-securityreview.pdf,Trail of Bits,2024-05,Y
+https://github.com/trailofbits/publications/blob/e08944909b8fcb747aef40ee294d92b2a9663685/reviews/2024-06-scroll-zstd-compression-securityreview.pdf,Trail of Bits,2024-06,Y
+https://github.com/trailofbits/publications/blob/e08944909b8fcb747aef40ee294d92b2a9663685/reviews/2024-12-alignedlayer-aligned-securityreview.pdf,Trail of Bits,2024-12,Y
+https://github.com/trailofbits/publications/blob/e08944909b8fcb747aef40ee294d92b2a9663685/reviews/2025-02-automata-dcap-attestation-onchain-pccs-securityreview.pdf,Trail of Bits,2025-02,Y
+https://github.com/trailofbits/publications/blob/e08944909b8fcb747aef40ee294d92b2a9663685/reviews/2025-03-zkonduit-ezkl-securityreview.pdf,Trail of Bits,2025-03,Y
+https://github.com/trailofbits/publications/blob/e08944909b8fcb747aef40ee294d92b2a9663685/reviews/2025-04-scroll-euclid-phase1-securityreview.pdf,Trail of Bits,2025-04,Y
+https://github.com/trailofbits/publications/blob/e08944909b8fcb747aef40ee294d92b2a9663685/reviews/2025-04-scroll-euclid-phase2-securityreview.pdf,Trail of Bits,2025-04,Y
+https://github.com/trailofbits/publications/blob/e08944909b8fcb747aef40ee294d92b2a9663685/reviews/2025-07-scroll-feynmanupgradesmartcontractchanges-securityreview.pdf,Trail of Bits,2025-07,Y
+https://github.com/trailofbits/publications/blob/e08944909b8fcb747aef40ee294d92b2a9663685/reviews/2025-08-starkware-starkex-diff-review-securityreview.pdf,Trail of Bits,2025-08,Y
+https://github.com/trailofbits/publications/blob/e08944909b8fcb747aef40ee294d92b2a9663685/reviews/DeGate.pdf,Trail of Bits,2022-03,Y
+https://github.com/trailofbits/publications/blob/e08944909b8fcb747aef40ee294d92b2a9663685/reviews/aztec.pdf,Trail of Bits,unknown,Y
+https://github.com/trailofbits/publications/blob/e08944909b8fcb747aef40ee294d92b2a9663685/reviews/hermez.pdf,Trail of Bits,2020-12,Y
+https://veridise.com/audits-archive/company/vlayer/vlayer-2025-05-12/,Veridise,"May 12, 2025",Y
+https://veridise.com/audits-archive/company/arianee/full-privacy-extension-smart-contracts-2024-07-17/,Veridise,"July 17, 2024",Y
+https://veridise.com/audits-archive/company/arianee/full-privacy-extension-zk-circuits-2024-07-17/,Veridise,"July 17, 2024",Y
+https://veridise.com/audits-archive/company/boundless/fulfilment-data-2025-09-30/,Veridise,"September 30, 2025",Y
+https://veridise.com/audits-archive/company/boundless/kailua-2025-11-04/,Veridise,"November 4, 2025",Y
+https://veridise.com/audits-archive/company/eigenda/hokulea-2025-10-02/,Veridise,"October 2, 2025",Y
+https://veridise.com/audits-archive/company/fluent-labs/bridge-contracts-2025-07-29/,Veridise,"July 29, 2025",Y
+https://veridise.com/audits-archive/company/fluent-labs/fluent-stf-2025-07-03/,Veridise,"July 3, 2025",Y
+https://veridise.com/audits-archive/company/fluent-labs/fluentbase-2025-12-08/,Veridise,"December 8, 2025",Y
+https://veridise.com/audits-archive/company/mach34/zkemail-nr-2025-02-25/,Veridise,"February 25, 2025",Y
+https://veridise.com/audits-archive/company/malda/malda-lending-2025-05-20/,Veridise,"May 20, 2025",Y
+https://veridise.com/audits-archive/company/malda/malda-zk-coprocessor-2025-05-20/,Veridise,"May 20, 2025",Y
+https://veridise.com/audits-archive/company/metacraft-labs/dendreth-2024-07-01/,Veridise,"July 1, 2024",Y
+https://veridise.com/audits-archive/company/panther-protocol/panther-protocol-2025-04-25/,Veridise,"April 25, 2025",Y
+https://veridise.com/audits-archive/company/panther-protocol/panther-protocol-2025-09-18/,Veridise,"September 18, 2025",Y
+https://veridise.com/audits-archive/company/ethereum-pse/rate-limiting-nullifier-2023-09-01/,Veridise,"September 1, 2023",Y
+https://veridise.com/audits-archive/company/risc-zero/bigint2-precompile-2025-03-25/,Veridise,"March 25, 2025",Y
+https://veridise.com/audits-archive/company/risc-zero/blobstream-zero-2024-10-07/,Veridise,"October 7, 2024",Y
+https://veridise.com/audits-archive/company/risc-zero/boundless-2025-04-04/,Veridise,"April 4, 2025",Y
+https://veridise.com/audits-archive/company/risc-zero/kailua-2025-02-18/,Veridise,"February 18, 2025",Y
+https://veridise.com/audits-archive/company/risc-zero/kailua-protocol-2025-05-19/,Veridise,"May 19, 2025",Y
+https://veridise.com/audits-archive/company/risc-zero/kailua-protocol-2025-06-16/,Veridise,"June 16, 2025",Y
+https://veridise.com/audits-archive/company/risc-zero/keccak-precompile-2025-03-24/,Veridise,"March 24, 2025",Y
+https://veridise.com/audits-archive/company/risc-zero/steel-2025-05-07/,Veridise,"May 7, 2025",Y
+https://veridise.com/audits-archive/company/risc-zero/steel-2024-10-04/,Veridise,"October 4, 2024",Y
+https://veridise.com/audits-archive/company/risc-zero/zkvm-2025-02-24/,Veridise,"February 24, 2025",Y
+https://veridise.com/audits-archive/company/semaphore/semaphore-groups-v3-2023-01-05/,Veridise,"January 5, 2023",Y
+https://veridise.com/audits-archive/company/sismo/hydra-s2-2023-04-14/,Veridise,"April 14, 2023",Y
+https://veridise.com/audits-archive/company/succinct/succinct-labs-telepathy-2023-03-11/,Veridise,"March 11, 2023",Y
+https://veridise.com/audits-archive/company/succinct/sp1-call-contract-2025-07-02/,Veridise,"July 2, 2025",Y
+https://veridise.com/audits-archive/company/ethereum-pse/unirep-protocol-2023-08-23/,Veridise,"August 28, 2023",Y
+https://veridise.com/audits-archive/company/webb-tools/evm-bridge-2023-09-07/,Veridise,"September 7, 2023",Y
+https://veridise.com/audits-archive/company/wormhole/boundless-receiver-2025-09-15/,Veridise,"September 15, 2025",Y
+https://veridise.com/audits-archive/company/wormhole/boundless-transceiver-2025-09-30/,Veridise,"September 30, 2025",Y
+https://veridise.com/audits-archive/company/zkm/ziren-zkvm-2025-11-12/,Veridise,"November 12, 2025",Y
+https://veridise.com/audits-archive/company/boundless/marketplace-2026-06-24/,Veridise,"June 24, 2026",Y
+https://www.openzeppelin.com/news/evm-universal-adapter-audit,OpenZeppelin,2025-05,Y
+https://www.openzeppelin.com/news/jovay-rollup-contracts-audit,OpenZeppelin,2025-10,Y
+https://www.openzeppelin.com/news/linea-blob-submission-audit,OpenZeppelin,2024-03,Y
+https://www.openzeppelin.com/news/linea-gas-optimizations-audit,OpenZeppelin,2024-05,Y
+https://www.openzeppelin.com/news/linea-prover-audit,OpenZeppelin,2024-06,Y
+https://www.openzeppelin.com/news/linea-v2-audit,OpenZeppelin,2024-02,Y
+https://www.openzeppelin.com/news/linea-verifier-audit-1,OpenZeppelin,2023-11,Y
+https://www.openzeppelin.com/news/matterlabs-v.29-release-audit,OpenZeppelin,2025-09,Y
+https://www.openzeppelin.com/news/oxorio-samm-module-audit-1,OpenZeppelin,2025-07,Y
+https://www.openzeppelin.com/news/privacyboost-authregistry-smart-wallet-signature-support-audit,OpenZeppelin,2026-05,Y
+https://www.openzeppelin.com/news/scroll-eip-4844-support-audit,OpenZeppelin,2024-04,Y
+https://www.openzeppelin.com/news/scroll-gasswap-multiple-verifier-wrapped-ether-and-diff-audit,OpenZeppelin,2023-10,Y
+https://www.openzeppelin.com/news/scroll-phase-1-audit,OpenZeppelin,2023-10,Y
+https://www.openzeppelin.com/news/scroll-phase-2-audit,OpenZeppelin,2023-10,Y
+https://www.openzeppelin.com/news/sp1-and-usp-changes-audit,OpenZeppelin,2026-08,Y
+https://www.openzeppelin.com/news/sp1-helios-audit,OpenZeppelin,2025-05,Y
+https://www.openzeppelin.com/news/sso-account-oidc-recovery-solidity-audit,OpenZeppelin,2025-05,Y
+https://www.openzeppelin.com/news/sso-account-recovery-circuits-audit,OpenZeppelin,2025-05,Y
+https://www.openzeppelin.com/news/sunnyside-labs-privacyboost-audit,OpenZeppelin,2026-04,Y
+https://www.openzeppelin.com/news/taiko-protocol-audit,OpenZeppelin,2024-06,Y
+https://www.openzeppelin.com/news/taiko-shasta-protocol-audit,OpenZeppelin,2026-01,Y
+https://www.openzeppelin.com/news/taiko-shasta-protocol-re-audit,OpenZeppelin,2026-01,Y
+https://www.openzeppelin.com/news/zisk-binary-and-main-review,OpenZeppelin,2025-11,Y
+https://www.openzeppelin.com/news/zksync-l1-diff-audit-february-2023,OpenZeppelin,2023-03,Y
+https://www.openzeppelin.com/news/zksync-l1-governance-diff-audit,OpenZeppelin,2024-10,Y
+https://www.openzeppelin.com/news/zksync-layer-1-audit,OpenZeppelin,2022-11,Y
+https://www.openzeppelin.com/news/zksync-layer-1-diff-audit,OpenZeppelin,2022-12,Y
+https://www.openzeppelin.com/news/zksync-os-audit,OpenZeppelin,2025-10,Y
+https://www.openzeppelin.com/news/zksync-state-transition-diff-audit,OpenZeppelin,2024-06,Y
+https://reports.zksecurity.xyz/reports/hinkal-audit/,zkSecurity,"September 6th, 2024",Y
+https://reports.zksecurity.xyz/reports/intmax-zerc20-1/,zkSecurity,"December 8th, 2025",Y
+https://reports.zksecurity.xyz/reports/renegade/,zkSecurity,"February 26, 2024",Y
+https://reports.zksecurity.xyz/reports/renegade-atomic-settlement/,zkSecurity,"October 21, 2024",Y
+https://reports.zksecurity.xyz/reports/renegade-3/,zkSecurity,"May 7th, 2025",Y
+https://reports.zksecurity.xyz/reports/aleph-zero-shielder/,zkSecurity,"March 25th, 2025",Y
+https://reports.zksecurity.xyz/reports/risc0-helios/,zkSecurity,"April 2, 2025",Y
+https://reports.zksecurity.xyz/reports/celo-self-audit/,zkSecurity,"January 22nd, 2025",Y
+https://reports.zksecurity.xyz/reports/celo-self-audit-2/,zkSecurity,"June 17th, 2025",Y
+https://reports.zksecurity.xyz/reports/self-aadhaar-circuits/,zkSecurity,"September 9th, 2025",Y
+https://reports.zksecurity.xyz/reports/silent/,zkSecurity,"July 7th, 2023",Y
+https://reports.zksecurity.xyz/reports/silent2/,zkSecurity,"October 13th, 2023",Y
+https://reports.zksecurity.xyz/reports/zklighter/,zkSecurity,"January 22nd, 2024",Y
+https://reports.zksecurity.xyz/reports/zklighter-block/,zkSecurity,"August 4th, 2025",Y
+https://reports.zksecurity.xyz/reports/zklighter-wrapper/,zkSecurity,"October 10th, 2025",Y
+https://reports.zksecurity.xyz/reports/zklighter-desertexit/,zkSecurity,"November 5th, 2025",Y
+https://reports.zksecurity.xyz/reports/zklighter-spot-market/,zkSecurity,"November 24th, 2025",Y
+https://reports.zksecurity.xyz/reports/lighter-3/,zkSecurity,"September 8th, 2025",Y
+https://reports.zksecurity.xyz/reports/openvm/,zkSecurity,"June 9th, 2026",Y
+https://reports.zksecurity.xyz/reports/zkemail/,zkSecurity,"May 27, 2024",Y
+https://github.com/anon-aadhaar/anon-aadhaar/blob/main/audits/AnonAadhaar_audit_bbdfd9d.pdf,PSE (Privacy & Scaling Explorations),March 2024,Y
+https://cantina.xyz/portfolio/0b05adac-0237-4fd7-84ca-25471a1c9840,Spearbit Web3,08 March 2023,Y
+https://cantina.xyz/portfolio/100de63d-47fe-453a-9504-a6f8d8e3c784,Spearbit Web3,20 October 2023,Y
+https://cantina.xyz/portfolio/11eee3de-aa50-41bb-b1df-46de0814fa06,Cantina Reviews,05 January 2026,Y
+https://cantina.xyz/portfolio/1ec576fa-02d2-43c2-971b-16aa2b0215c1,Spearbit Web3,22 March 2025,Y
+https://cantina.xyz/portfolio/25ba64ea-d6f3-411e-8338-419ffc385ba6,Cantina Reviews,17 March 2026,Y
+https://cantina.xyz/portfolio/25bf31ce-e541-4afb-a8e3-8f35f54b4070,Cantina Reviews,25 January 2026,Y
+https://cantina.xyz/portfolio/2eb62b07-7d10-46b8-b507-a84021d28aac,Spearbit Web3,16 October 2023,Y
+https://cantina.xyz/portfolio/3bb48939-f1ed-4df5-b1de-21826857735d,Cantina Reviews,10 August 2025,Y
+https://cantina.xyz/portfolio/41049121-ac19-469f-9f65-aa244a15c08b,Cantina Reviews,03 June 2025,Y
+https://cantina.xyz/portfolio/423a9f33-b710-4445-a125-950b0a7771d7,Cantina Reviews,19 March 2026,Y
+https://cantina.xyz/portfolio/52464db8-6064-48c9-8e0a-0c232f7bcde6,Spearbit Web3,15 January 2024,Y
+https://cantina.xyz/portfolio/56a47110-fb18-45ff-92d5-2f80c4b4d85d,Cantina Reviews,08 July 2025,Y
+https://cantina.xyz/portfolio/70751ca0-a81f-478b-9ba5-5f6a376ad18d,Cantina Solo,28 July 2025,Y
+https://cantina.xyz/portfolio/812ef238-8b19-493d-a0ba-5c14869a0a90,Spearbit Web3,18 December 2023,Y
+https://cantina.xyz/portfolio/a07e179d-fe4b-4ae3-a015-c7fdad292984,Cantina Solo,28 September 2025,Y
+https://cantina.xyz/portfolio/a4f952cf-1c5b-4e3c-8153-c3adff899613,Cantina Reviews,10 April 2026,Y
+https://cantina.xyz/portfolio/a88a1481-b269-4e1f-8ee3-f73afc20095c,Cantina,Period 27 January 2025,Y
+https://cantina.xyz/portfolio/d5cdf438-75d2-464d-bc19-43833fe1f92d,Spearbit Web3,09 January 2023,Y
+https://cantina.xyz/portfolio/e7c7e651-d2b0-448c-9ef7-24bcd3d63892,Cantina Reviews,28 September 2025,Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM-0131_WORLDCOIN_SINGLE_FINAL.pdf,Nethermind Security,UNKNOWN,Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM-0144_WORLDCOIN_FINAL.pdf,Nethermind Security,UNKNOWN,Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM-0148_WORLDCOIN_REDEEM_RESERVED_GRANTS_FINAL.pdf,Nethermind Security,UNKNOWN,Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM-0268_WORLD_FINAL.pdf,Nethermind Security,"July 23, 2024",Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM-0302_WORLD_FINAL.pdf,Nethermind Security,UNKNOWN,Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM-0382_WORLD_NFCID.pdf,Nethermind Security,UNKNOWN,Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM-0411_0446_WORLD-IDENTITY-MANAGER_FINAL.pdf,Nethermind Security,"February 05, 2025",Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM0069-FINAL_POLYGON_ID.pdf,Nethermind Security,UNKNOWN,Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM0078_WORLD_FINAL.pdf,Nethermind Security,"May 22, 2023",Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM0113-FINAL_POLYGONID.pdf,Nethermind Security,"August 7, 2023",Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM0122-FINAL_WORLDCOIN.pdf,Nethermind Security,"May 01, 2023",Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM0122_WORLD-FINAL.pdf,Nethermind Security,"May 01, 2023",Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM0126_WORLD_CONSOLIDATED_FINAL.pdf,Nethermind Security,"May 01, 2023",Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM0131-FINAL_WORLDCOIN_STATE_BRIDGE_CONTRACTS_UPGRADE.pdf,Nethermind Security,UNKNOWN,Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM0328_FINAL-WORLD-WLD-VAULT.pdf,Nethermind Security,"May 16, 2025",Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM0382-FINAL_WORLDCOIN_GRANTS4.pdf,Nethermind Security,UNKNOWN,Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM0393-FINAL_DOP_LABS.pdf,Nethermind Security,UNKNOWN,Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM0417_FINAL-WORLDCHAIN-PBH.pdf,Nethermind Security,"April 1, 2025",Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM0493_WORLDCHAIN-BUILDER.pdf,Nethermind Security,"May 26, 2025",Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM_0379_Final_PRIVADO_iD.pdf,Nethermind Security,"April 4, 2025",Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM_0411_0693_WORLD_ID_C.pdf,Nethermind Security,"January 5, 2026",Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM_0530_LIDO_ACCOUNTING_ZK_ORACLE_FINAL.pdf,Nethermind Security,"July 30, 2025",Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM_0555_SURGE_WITH_TAIKO.pdf,Nethermind Security,"August 4, 2025",Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM_0677_ANOMA_.pdf,Nethermind Security,"November 13, 2025",Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM_0679_CELO_OP_SUCCINCT.pdf,Nethermind Security,"November 25, 2025",Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM_0693_D_NULLIFIER_WORLD_ID.pdf,Nethermind Security,"January 12, 2026",Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM_0853_SOCIALFI_PANDA_PRIVACY.pdf,Nethermind Security,"March 16, 2026",Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/NM_0988_Vistapex.pdf,Nethermind Security,"August 21, 2026",Y
+https://github.com/NethermindEth/PublicAuditReports/blob/main/WORLD_RUST_2025_TO_2026.pdf,Nethermind Security,"June 9, 2025",Y
+https://www.chainsecurity.com/security-audit/intmax-2-smart-contracts/,ChainSecurity,2025-05-15,Y
+https://www.chainsecurity.com/security-audit/intmax-2-zkp-circuits/,ChainSecurity,2025-05-05,Y
+https://www.chainsecurity.com/security-audit/plonky2-bn254-keccak256/,ChainSecurity,2024-12-20,Y
+https://www.chainsecurity.com/security-audit/zkbob-smart-contracts-security-audit/,ChainSecurity,2023-01-05,Y
+https://osec.io/reports/4475c356-b458-420c-937a-aa4340b5fe1b,OtterSec,"August 14, 2024",Y
+https://github.com/Hexens/Smart-Contract-Review-Public-Reports/blob/main/Hexens_Polygon_zkEVM_PUBLIC_27.02.23.pdf,Hexens,2023-02,Y
+https://github.com/Hexens/Smart-Contract-Review-Public-Reports/blob/main/RISC-Zero-Crypto-SCs-audit-may24%28Public%29.pdf,Hexens,2024-05,Y
+https://github.com/Hexens/Smart-Contract-Review-Public-Reports/blob/main/avacloud-circuits-audit-apr25%28Final%29.pdf,Hexens,2025-04,Y
+https://github.com/Hexens/Smart-Contract-Review-Public-Reports/blob/main/avacloud-etrapay-audit-jan25%28Final%29.pdf,Hexens,UNKNOWN,Y
+https://github.com/Hexens/Smart-Contract-Review-Public-Reports/blob/main/hexens-oxn-aug-26%28Final%29.pdf,Hexens,2026-08,Y
+https://github.com/Hexens/Smart-Contract-Review-Public-Reports/blob/main/holonym-zk-audit-may-2024%28Public%29.pdf,Hexens,2024-05,Y
+https://github.com/Hexens/Smart-Contract-Review-Public-Reports/blob/main/kalqix-dec-25%28Final%29.pdf,Hexens,2025-12,Y
+https://github.com/Hexens/Smart-Contract-Review-Public-Reports/blob/main/risc0-dec-24%28Final%29.pdf,Hexens,2024-12,Y
+https://github.com/Hexens/Smart-Contract-Review-Public-Reports/blob/main/risc0-povw-jul-25%28Final%29.pdf,Hexens,2025-07,Y
+https://github.com/sigp/public-audits/blob/master/reports/taiko/review.pdf,Sigma Prime,UNKNOWN,Y
+https://github.com/zkemail/zk-email-verify/blob/main/audits/yacademy-audit.pdf,yAcademy,UNKNOWN (zk.email docs list it as 2023),Y
+https://leastauthority.com/blog/audit-of-linea-limitless-prover/,Least Authority,2025-08-27,Y
+https://github.com/zokyo-sec/audit-reports/blob/main/RAILGUN/RAILGUN_Zokyo_audit_report_April20_2022.pdf,Zokyo,2022-04,Y
+https://github.com/zokyo-sec/audit-reports/blob/main/RAILGUN/RAILGUN_Zokyo_audit_report_Nov3_2021.pdf,Zokyo,2021-11,Y
+https://github.com/zokyo-sec/audit-reports/blob/main/RAILGUN/Railgun_Zokyo_audit_report_Dec21_2022.pdf,Zokyo,2022-12,Y
+https://github.com/abdk-consulting/audits/blob/main/composable_finance/ABDK_ComposableFinance_zk_ed25519_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/edgeswap/ABDK_EdgeSwap_Circuit_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/edgeswap/ABDK_EdgeSwap_Solidity_v_2_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/manta/ABDK_Manta_MantaNetwork_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/matterlabs/ABDK-ZKSync-Audit-v2-part2.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/matterlabs/ABDK_MatterLabs_ZkSync_V9_Solidity_v_2_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/morphose/ABDK_Morphose.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/mystiko/ABDK_Mystiko_Solidity_ZoKrates_v_2_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/mystiko/ABDK_Mystiko_mystikonetwork_v_3_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/nebra/ABDK_Nebra_Saturn_CircuitsUpdate_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/nebra/ABDK_Nebra_Saturn_Circuits_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/nebra/ABDK_Nebra_SpecAudit_PartI_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/nil_foundation/ABDK_NilFoundation_BlockchainVerifier_v_2_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/railgun/ABDK_Railgun_CircomSolidity_v_2_0.pdf,ABDK Consulting,2021-06-18,Y
+https://github.com/abdk-consulting/audits/blob/main/semaphore_and_mixer/Audit%20Report%20Summary%20for%20Semaphore%20and%20MicroMix.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/starkware/ABDK_StarkWare_OS_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/starkware/ABDK_StarkWare_Perpetual_V3_1_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/starkware/ABDK_StarkWare_Perpetual__V3_2_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/starkware/ABDK_Starkware_Perpetual_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/term_structure/ABDK_TermStructure_Circom_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/term_structure/ABDK_TermStructure_Solidity_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/term_structure/ABDK_TermStructure_TSUpdate_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/term_structure/ABDK_TermStructure_TermStructurePartII_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/tornado/TornadoCash_anonymity_mining_first_audit_ABDK.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/tornado/Tornado_circuit_audit.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/tornado/Tornado_cryptographic_review.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/tornado/Tornado_solidity_audit.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/zeropool/ABDK_ZeroPool_EVMsmart_Solidity_v_2_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/zeropool/ABDK_Zeropool_Libzeropool_v3_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/zeropool/ABDK_Zeropool_fawkes_crypto_v3_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/zklink/ABDK_zkLink_CircuitsPhaseII_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/zklink/ABDK_zkLink_CircuitsSmartContracts_v_6_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/zklink/ABDK_zkLink_CostOptimisation_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/zklink/ABDK_zkLink_Mergetoken_v_2_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/zklink/ABDK_zkLink_Nova_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/zklink/ABDK_zkLink_Solidity_PhaseII_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/zklink/ABDK_zkLink_Solidity_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/zkswap/ABDK_ZKSwap_V3_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/zkswap/ABDK_ZkSwap_Phase2_0_9_8__Rust_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/zkswap/ABDK_ZkSwap_Solidity_v.3.0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/zksync/ABDK_ZkSync_SolidityRust_v_1_0.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/abdk-consulting/audits/blob/main/zksync/zksync-1.0-audit%20June%202020.pdf,ABDK Consulting,UNKNOWN,Y
+https://github.com/HalbornSecurity/PublicReports/blob/4f3d1c6451ac01ba669a43072dd30b857ef9aa90/Solidity%20Smart%20Contract%20Audits/MatterLabs_Verifier_Smart_Contract_Security_Assessment_Report_Halborn_Final.pdf,Halborn,2023-07,Y
+https://github.com/HalbornSecurity/PublicReports/blob/4f3d1c6451ac01ba669a43072dd30b857ef9aa90/Solidity%20Smart%20Contract%20Audits/Portal_Gate_Project_Smart_Contract_Security_Assessment_Report_Halborn_Final.pdf,Halborn,2023-08,Y
+https://github.com/HalbornSecurity/PublicReports/blob/4f3d1c6451ac01ba669a43072dd30b857ef9aa90/Solidity%20Smart%20Contract%20Audits/Sacred_Finance_Smart_Contract_Circom_Circuit_Security_Audit_Report_Final.pdf,Halborn,2022-06,Y
+https://github.com/HalbornSecurity/PublicReports/blob/4f3d1c6451ac01ba669a43072dd30b857ef9aa90/ZK%20Audits/MatterLabs_Verifier_Smart_Contract_Security_Assessment_Report_Halborn_Final.pdf,Halborn,2023-07,Y
+https://github.com/HalbornSecurity/PublicReports/blob/4f3d1c6451ac01ba669a43072dd30b857ef9aa90/ZK%20Audits/MatterLabs_zkSync_Era_Circuits_Zero_Knowledge_Security_Audit_Report_Halborn_Final..pdf,Halborn,2023-01,Y
+https://github.com/Ackee-Blockchain/public-audit-reports/blob/2033ac4dcd808e9cebdadfbaff40e4e89e33998f/2024/ackee-blockchain-zkemail-email-recovery-report.pdf,Ackee Blockchain,2024-07,Y
+https://github.com/Cyfrin/cyfrin-audit-reports/blob/dd2c1d0331f32e4e93f1ebba0b88262ec813a898/reports/2024-05-24-cyfrin-linea-v2.0.pdf,Cyfrin,2024-05,N
+https://github.com/Cyfrin/cyfrin-audit-reports/blob/dd2c1d0331f32e4e93f1ebba0b88262ec813a898/reports/2025-01-06-cyfrin-linea-v2.2.pdf,Cyfrin,2025-01,N
+https://github.com/Cyfrin/cyfrin-audit-reports/blob/dd2c1d0331f32e4e93f1ebba0b88262ec813a898/reports/2026-03-27-cyfrin-linea-mixed-upgrade-v2.0.pdf,Cyfrin,2026-03,N
+https://github.com/Cyfrin/cyfrin-audit-reports/blob/dd2c1d0331f32e4e93f1ebba0b88262ec813a898/reports/2026-04-06-cyfrin-aztec-logic-module-v2.0.pdf,Cyfrin,2026-04,N
+https://github.com/Cyfrin/cyfrin-audit-reports/blob/dd2c1d0331f32e4e93f1ebba0b88262ec813a898/reports/2026-05-08-cyfrin-aztec-polynomial-v2.0.pdf,Cyfrin,2026-05,N
+https://github.com/Cyfrin/cyfrin-audit-reports/blob/dd2c1d0331f32e4e93f1ebba0b88262ec813a898/reports/2026-06-18-cyfrin-linea-forced-txns-v2.0.pdf,Cyfrin,2026-06,N
+https://www.halborn.com/audits/matter-labs-zksync/zksync-era-assessment-ec9984,Halborn,2023-01,Y
+https://www.halborn.com/audits/rarimo/passport-zk-circuits-security-assessment-c1e6e2,Halborn,2024-02,Y
+https://code4rena.com/reports/2022-10-zksync,Code4rena,,Y
+https://code4rena.com/reports/2023-03-zksync,Code4rena,,Y
+https://code4rena.com/reports/2023-10-zksync,Code4rena,,Y
+https://code4rena.com/reports/2024-03-zksync,Code4rena,,Y
+https://code4rena.com/reports/2025-09-succinct,Code4rena,,Y
+https://audits.sherlock.xyz/contests/146,Sherlock,2024-01-19,Y
+https://audits.sherlock.xyz/contests/207,Sherlock,2024-09-02,Y
+https://audits.sherlock.xyz/contests/496,Sherlock,2024-10-24,Y
+https://audits.sherlock.xyz/contests/873,Sherlock,2025-09-01,Y
+https://audits.sherlock.xyz/contests/967,Sherlock,2025-06-19,Y
+https://audits.sherlock.xyz/contests/1029,Sherlock,2025-07-24,Y
+https://cantina.xyz/competitions/3cc30b66-1cba-4044-968f-a0817cd7bf83,Cantina,,N
+https://cantina.xyz/competitions/781d30df-39a9-47e6-b290-e388c79e04ea,Cantina,,N
+https://cantina.xyz/competitions/b92d2750-d5a3-4c53-9bca-2e70d5dfe0ac,Cantina,,N
+https://cantina.xyz/competitions/bd882748-077e-4e55-853f-f8df70109dbb,Cantina,,N
+https://cantina.xyz/competitions/c486d600-bed0-4fc6-aed1-de759fd29fa2,Cantina,,N
+https://github.com/0xPARC/zk-bug-tracker/blob/56a996672fb50486279126c8e12530f2bf933d0b/README.md,Daira Hopwood,UNKNOWN,Y
+https://github.com/0xPARC/zk-bug-tracker/blob/56a996672fb50486279126c8e12530f2bf933d0b/README.md,Veridise,UNKNOWN,Y
+https://github.com/0xPARC/zk-bug-tracker/blob/56a996672fb50486279126c8e12530f2bf933d0b/README.md,PSE Security Team,UNKNOWN,Y
+https://github.com/0xPARC/zk-bug-tracker/blob/56a996672fb50486279126c8e12530f2bf933d0b/README.md,PSE Security Team,UNKNOWN,Y
+https://github.com/0xPARC/zk-bug-tracker/blob/56a996672fb50486279126c8e12530f2bf933d0b/README.md,Aztec Team,UNKNOWN,Y
+https://github.com/0xPARC/zk-bug-tracker/blob/56a996672fb50486279126c8e12530f2bf933d0b/README.md,Nguyen Thoi Minh Quan,UNKNOWN,Y
+https://github.com/0xPARC/zk-bug-tracker/blob/56a996672fb50486279126c8e12530f2bf933d0b/README.md,botdad,UNKNOWN,Y
+https://github.com/0xPARC/zk-bug-tracker/blob/56a996672fb50486279126c8e12530f2bf933d0b/README.md,Kobi Gurkan,UNKNOWN,Y
+https://github.com/0xPARC/zk-bug-tracker/blob/56a996672fb50486279126c8e12530f2bf933d0b/README.md,PSE Security Team,UNKNOWN,Y
+https://github.com/0xPARC/zk-bug-tracker/blob/56a996672fb50486279126c8e12530f2bf933d0b/README.md,Kobi Gurkan,UNKNOWN,Y
+https://github.com/0xPARC/zk-bug-tracker/blob/56a996672fb50486279126c8e12530f2bf933d0b/README.md,PSE Security Team,UNKNOWN,Y
+https://github.com/0xPARC/zk-bug-tracker/blob/56a996672fb50486279126c8e12530f2bf933d0b/README.md,PSE Security Team,UNKNOWN,Y
+https://github.com/0xPARC/zk-bug-tracker/blob/56a996672fb50486279126c8e12530f2bf933d0b/README.md,BlockHeader,UNKNOWN,Y
+https://github.com/0xPARC/zk-bug-tracker/blob/56a996672fb50486279126c8e12530f2bf933d0b/README.md,Summa,UNKNOWN,Y
+https://github.com/0xPARC/zk-bug-tracker/blob/56a996672fb50486279126c8e12530f2bf933d0b/README.md,Spearbit,UNKNOWN,Y
+https://github.com/0xPARC/zk-bug-tracker/blob/56a996672fb50486279126c8e12530f2bf933d0b/README.md,Hexens,UNKNOWN,Y
+https://github.com/0xPARC/zk-bug-tracker/blob/56a996672fb50486279126c8e12530f2bf933d0b/README.md,Hexens,UNKNOWN,Y
+https://github.com/0xPARC/zk-bug-tracker/blob/56a996672fb50486279126c8e12530f2bf933d0b/README.md,Hexens,UNKNOWN,Y
+https://github.com/0xPARC/zk-bug-tracker/blob/56a996672fb50486279126c8e12530f2bf933d0b/README.md,Matter Labs Audits,UNKNOWN,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/hashcloak-maci.pdf,HashCloak,2021-09-22,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/leastauthority-zkorpu.pdf,Least Authority,2021-06-22,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/veridise-semaphore.pdf,Veridise,2023-01-05,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/veridise-unirep.pdf,Veridise,2023-06-17,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/veridise-rln.pdf,Veridise,2023-09-01,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/veridise-telepathy.pdf,Veridise,2023-03-11,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/trailofbits-telepathy.pdf,Trail of Bits,2023-03-16,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/veridise-arianee.pdf,Veridise,2024-07-17,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/veridise-panther.pdf,Veridise,2025-04-25,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/veridise-panther-2.pdf,Veridise,2025-09-18,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/veridise-tangle-network-protocol-solidity.pdf,Veridise,2023-09-07,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/zksecurity-renegade.pdf,ZKSecurity,2024-02-26,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/zksecurity-hinkal.pdf,ZKSecurity,2024-09-06,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/zksecurity-zklighter.pdf,ZKSecurity,2024-01-22,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/zksecurity-zkemail.pdf,ZKSecurity,2024-05-27,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/zksecurity-celo-self-audit.pdf,ZKSecurity,2025-01-22,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/zksecurity-celo-self-audit-2.pdf,ZKSecurity,2025-06-17,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/zksecurity-self-aadhaar-circuits.pdf,ZKSecurity,2025-09-09,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/hexens-polygonzkevm.pdf,Hexens,2023-02,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/matterlabs-zkemail.pdf,Matter Labs,2024-10-25,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/openzeppelin-sso.pdf,OpenZeppelin,2025-05-15,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/trailofbits-iden3-circuits.pdf,Trail of Bits,2024-05-03,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/trailofbits-scroll.pdf,Trail of Bits,2023-10,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/trailofbits-scroll-2.pdf,Trail of Bits,2023-10,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/trailofbits-scroll-3.pdf,Trail of Bits,2023-10,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/zellic-scroll.pdf,Zellic,2023-05,Y
+https://github.com/zksecurity/zkbugs/blob/212cc500b7cf1a2221d3e42ff47baff453afd070/reports/documents/zellic-scroll-2.pdf,Zellic,2024-07,Y
+https://github.com/summa-dev/summa-solvency/issues/32,Summa team (GitHub issue),UNKNOWN,Y
+https://github.com/succinctlabs/sp1/security/advisories/GHSA-6248-228x-mmvh,Succinct / Zellic (GitHub advisory),2025-06-03,Y
+https://github.com/succinctlabs/sp1/security/advisories/GHSA-c873-wfhp-wx5m,Succinct (GitHub advisory),2025-01-15,Y
+https://github.com/risc0/risc0/security/advisories/GHSA-5c79-r6x7-3jx9,RISC Zero (GitHub advisory),2024-09-25,Y
+https://github.com/risc0/risc0/security/advisories/GHSA-f6rc-24x4-ppxp,RISC Zero / Veridise (GitHub advisory),2025-08-04,Y
+https://github.com/risc0/risc0/security/advisories/GHSA-g3qg-6746-3mg9,RISC Zero (GitHub advisory),2025-06-18,Y
+https://github.com/advisories/GHSA-xp5g-jhg3-3rg2,GitHub advisory database,2023-05-22,Y
+https://github.com/advisories/GHSA-7p92-x423-vwj6,GitHub advisory database,2023-10-17,Y
+https://github.com/advisories/GHSA-265x-v3qf-ff6p,GitHub advisory database,2026-11-18,Y
+https://github.com/advisories/GHSA-x26x-7f4v-cqx7,GitHub advisory database,2026-11-20,Y
+https://github.com/advisories/GHSA-63x8-x938-vx33,GitHub advisory database,2026-04-14,Y
+https://diligence.security/audits/2026/02/linea-forced-transactions/,Consensys Diligence,2026-02,Y
+https://diligence.security/audits/2026/02/linea-rollup-update/,Consensys Diligence,2026-02,Y
+https://diligence.security/audits/2024/12/zk-email-noir/,Consensys Diligence,2024-12,Y
+https://diligence.security/audits/2024/12/linea-rollup-update/,Consensys Diligence,2024-12,Y
+https://diligence.security/audits/2024/08/aligned-layer/,Consensys Diligence,2024-08,Y
+https://diligence.security/audits/2024/07/linea-rollup-update/,Consensys Diligence,2024-07,Y
+https://diligence.security/audits/2024/01/linea-contracts-update/,Consensys Diligence,2024-01,Y
+https://diligence.security/audits/2023/06/linea-message-service/,Consensys Diligence,2023-06,Y
+https://diligence.security/audits/2023/06/linea-plonk-verifier/,Consensys Diligence,2023-06,Y
+https://cantina.xyz/competitions/3cc30b66-1cba-4044-968f-a0817cd7bf83,Cantina,2025-05,N
+https://cantina.xyz/competitions/781d30df-39a9-47e6-b290-e388c79e04ea,Cantina,2024-12,N
+https://cantina.xyz/competitions/b92d2750-d5a3-4c53-9bca-2e70d5dfe0ac,Cantina,2024-06,N
+https://cantina.xyz/competitions/bd882748-077e-4e55-853f-f8df70109dbb,Cantina,2025-07,N
+https://cantina.xyz/competitions/c486d600-bed0-4fc6-aed1-de759fd29fa2,Cantina,2025-01,N
+https://hacken.io/audits/dop-data-ownership-protocol/sca-dop-smartlogic-apr2024/,Hacken,2024-05,Y
+https://hacken.io/audits/right-to-privacy/sca-right-to-privacy-railgun-nov2021/,Hacken,2021-11,Y
+https://hacken.io/audits/zilliqa/sca-zilliqa-zilliqa-ownership-proof-aug2026/,Hacken,2026-09,Y
+https://certificate.quantstamp.com/full/hinkal-protocol/66b9b783-8b42-4a4e-89ed-3ef2a2df5958/index.html,Quantstamp,2023-10,Y
+https://certificate.quantstamp.com/full/datachain-lcp-zk-dcap/15bac7cd-3b90-47c7-a25e-b0c3214c6630/index.html,Quantstamp,2025-04,Y
+https://certificate.quantstamp.com/full/hinkal-protocol-2/be804117-4bf4-4ce0-832e-c1777c8391b9/index.html,Quantstamp,2026-09,Y
